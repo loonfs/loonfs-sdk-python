@@ -4,24 +4,17 @@ import typing
 
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
-from .probe_id import ProbeId
-from .store_probe_check import StoreProbeCheck
 
 
-class StoreProbeResponse(UniversalBaseModel):
+class InstallRefusalOutputWithoutTimestamp(UniversalBaseModel):
     """
-    The results of one store contract probe, in order.
-    """
-
-    checks: typing.List[StoreProbeCheck] = pydantic.Field()
-    """
-    The check results, in the order that the checks ran.
+    An output's HEAD returned no modification time, so nothing shows that a collection can't
+    have deleted the output.
     """
 
-    probe_id: ProbeId = pydantic.Field()
+    object_key: str = pydantic.Field()
     """
-    The ID of this probe run. The server generates the ID and writes the probe's temporary
-    objects under it.
+    The output's object key.
     """
 
     if IS_PYDANTIC_V2:

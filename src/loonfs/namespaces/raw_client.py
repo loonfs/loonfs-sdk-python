@@ -16,18 +16,18 @@ from ..errors.content_too_large_error import ContentTooLargeError
 from ..errors.forbidden_error import ForbiddenError
 from ..errors.gone_error import GoneError
 from ..errors.not_found_error import NotFoundError
-from ..errors.not_implemented_error import NotImplementedError
 from ..errors.service_unavailable_error import ServiceUnavailableError
 from ..errors.unauthorized_error import UnauthorizedError
 from ..types.commit import Commit
 from ..types.commit_id import CommitId
 from ..types.commit_seq import CommitSeq
+from ..types.consistency import Consistency
 from ..types.delete_namespace_response import DeleteNamespaceResponse
 from ..types.error_response import ErrorResponse
+from ..types.list_namespaces_response import ListNamespacesResponse
 from ..types.namespace_id import NamespaceId
 from ..types.namespace_metadata import NamespaceMetadata
 from ..types.next_merge_range_response import NextMergeRangeResponse
-from ..types.read_consistency import ReadConsistency
 from ..types.replay_fork_response import ReplayForkResponse
 from ..types.snapshot_id import SnapshotId
 from pydantic import ValidationError
@@ -39,6 +39,93 @@ OMIT = typing.cast(typing.Any, ...)
 class RawNamespacesClient:
     def __init__(self, *, client_wrapper: SyncClientWrapper):
         self._client_wrapper = client_wrapper
+
+    def list(
+        self,
+        *,
+        limit: typing.Optional[int] = None,
+        cursor: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[ListNamespacesResponse]:
+        """
+        Lists the store's namespaces in object-key order (namespace ID order, except that an ID sorts after the longer IDs that extend it with `-` or `.`), and returns for each one the object that `GET /v0/namespaces/{namespace_id}` returns. The list leaves out deleted namespaces and namespaces whose creation hasn't finished, so a page can have fewer namespaces than `limit`, even none, and still include `next_cursor`. Without `limit`, a page lists up to 100 namespaces.
+
+        Parameters
+        ----------
+        limit : typing.Optional[int]
+            The maximum number of namespace IDs the page lists from the store.
+
+        cursor : typing.Optional[str]
+            The opaque cursor that the previous page returned.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[ListNamespacesResponse]
+            Namespaces
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            "v0/namespaces",
+            method="GET",
+            params={
+                "limit": limit,
+                "cursor": cursor,
+            },
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    ListNamespacesResponse,
+                    parse_obj_as(
+                        type_=ListNamespacesResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 503:
+                raise ServiceUnavailableError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        except ValidationError as e:
+            raise ParsingError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.json(), cause=e
+            )
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def create(
         self,
@@ -58,8 +145,8 @@ class RawNamespacesClient:
 
         retention_window_ms : typing.Optional[int]
             The namespace's retention window, in milliseconds, which must be at least the grace window
-            (86400000, which is 24 hours). The reference server's maintenance sweep uses this window
-            for the namespace. Without this field, the namespace's window is the server's default
+            (86400000, which is 24 hours). An advance of the floor under the namespace's window, such
+            as the reference server's maintenance round sends, uses this window. Without this field, the namespace's window is the server's default
             window, if the server has one, which the capability document reports as
             `namespace.default_retention_window_ms`. A `retention_window` maintenance job can change
             or clear the window later.
@@ -175,10 +262,9 @@ class RawNamespacesClient:
 
     def retrieve(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[NamespaceMetadata]:
         """
@@ -186,18 +272,13 @@ class RawNamespacesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -212,7 +293,6 @@ class RawNamespacesClient:
             method="GET",
             params={
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             request_options=request_options,
         )
@@ -292,7 +372,7 @@ class RawNamespacesClient:
 
     def delete(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         expected_head_seq: typing.Optional[CommitSeq] = None,
         request_options: typing.Optional[RequestOptions] = None,
@@ -302,7 +382,7 @@ class RawNamespacesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         expected_head_seq : typing.Optional[CommitSeq]
@@ -350,6 +430,17 @@ class RawNamespacesClient:
                 )
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -414,7 +505,7 @@ class RawNamespacesClient:
 
     def fork(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         new_namespace_id: typing.Optional[NamespaceId] = OMIT,
         snapshot_id: typing.Optional[SnapshotId] = OMIT,
@@ -425,7 +516,7 @@ class RawNamespacesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The source namespace ID.
 
         new_namespace_id : typing.Optional[NamespaceId]
@@ -482,6 +573,17 @@ class RawNamespacesClient:
                 )
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -557,11 +659,10 @@ class RawNamespacesClient:
 
     def next_merge_range(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         source_namespace_id: NamespaceId,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[NextMergeRangeResponse]:
         """
@@ -569,22 +670,18 @@ class RawNamespacesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace that the fork merges into.
 
         source_namespace_id : NamespaceId
             The fork whose next merge into the namespace the query reads. It has to be a fork of the
             namespace, or the fork that a rebase replays into the namespace.
 
-        consistency : typing.Optional[ReadConsistency]
+        consistency : typing.Optional[Consistency]
             How recently the read confirms the heads of the namespace and the fork. `eventual` (the
-            default, unless the server's `consistency` setting is `strong`) reads at the heads that the
-            server confirmed last while those confirmations are younger than the maximum staleness, and
-            `strong` confirms both heads before the read.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of a head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+            default) reads at the heads that the server confirmed last while those confirmations are
+            younger than the server's `max_staleness_ms`, and `strong` confirms both heads before the
+            read.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -600,7 +697,6 @@ class RawNamespacesClient:
             params={
                 "source_namespace_id": source_namespace_id,
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             request_options=request_options,
         )
@@ -669,17 +765,6 @@ class RawNamespacesClient:
                         ),
                     ),
                 )
-            if _response.status_code == 501:
-                raise NotImplementedError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        ErrorResponse,
-                        parse_obj_as(
-                            type_=ErrorResponse,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
             if _response.status_code == 503:
                 raise ServiceUnavailableError(
                     headers=dict(_response.headers),
@@ -702,7 +787,7 @@ class RawNamespacesClient:
 
     def merge(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         commit_id: CommitId,
         source_namespace_id: NamespaceId,
@@ -715,7 +800,7 @@ class RawNamespacesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace that the merge commits into.
 
         commit_id : CommitId
@@ -842,17 +927,6 @@ class RawNamespacesClient:
                         ),
                     ),
                 )
-            if _response.status_code == 501:
-                raise NotImplementedError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        ErrorResponse,
-                        parse_obj_as(
-                            type_=ErrorResponse,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
             if _response.status_code == 503:
                 raise ServiceUnavailableError(
                     headers=dict(_response.headers),
@@ -875,7 +949,7 @@ class RawNamespacesClient:
 
     def fork_for_rebase(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         source_namespace_id: NamespaceId,
         new_namespace_id: typing.Optional[NamespaceId] = OMIT,
@@ -886,7 +960,7 @@ class RawNamespacesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace that the fork was forked from.
 
         source_namespace_id : NamespaceId
@@ -1008,17 +1082,6 @@ class RawNamespacesClient:
                         ),
                     ),
                 )
-            if _response.status_code == 501:
-                raise NotImplementedError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        ErrorResponse,
-                        parse_obj_as(
-                            type_=ErrorResponse,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
             if _response.status_code == 503:
                 raise ServiceUnavailableError(
                     headers=dict(_response.headers),
@@ -1041,7 +1104,7 @@ class RawNamespacesClient:
 
     def replay(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         commit_id: CommitId,
         source_namespace_id: NamespaceId,
@@ -1054,7 +1117,7 @@ class RawNamespacesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The rebase's new fork, which the replay commit commits into.
 
         commit_id : CommitId
@@ -1181,8 +1244,89 @@ class RawNamespacesClient:
                         ),
                     ),
                 )
-            if _response.status_code == 501:
-                raise NotImplementedError(
+            if _response.status_code == 503:
+                raise ServiceUnavailableError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        typing.Any,
+                        parse_obj_as(
+                            type_=typing.Any,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        except ValidationError as e:
+            raise ParsingError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.json(), cause=e
+            )
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+
+class AsyncRawNamespacesClient:
+    def __init__(self, *, client_wrapper: AsyncClientWrapper):
+        self._client_wrapper = client_wrapper
+
+    async def list(
+        self,
+        *,
+        limit: typing.Optional[int] = None,
+        cursor: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[ListNamespacesResponse]:
+        """
+        Lists the store's namespaces in object-key order (namespace ID order, except that an ID sorts after the longer IDs that extend it with `-` or `.`), and returns for each one the object that `GET /v0/namespaces/{namespace_id}` returns. The list leaves out deleted namespaces and namespaces whose creation hasn't finished, so a page can have fewer namespaces than `limit`, even none, and still include `next_cursor`. Without `limit`, a page lists up to 100 namespaces.
+
+        Parameters
+        ----------
+        limit : typing.Optional[int]
+            The maximum number of namespace IDs the page lists from the store.
+
+        cursor : typing.Optional[str]
+            The opaque cursor that the previous page returned.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[ListNamespacesResponse]
+            Namespaces
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            "v0/namespaces",
+            method="GET",
+            params={
+                "limit": limit,
+                "cursor": cursor,
+            },
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    ListNamespacesResponse,
+                    parse_obj_as(
+                        type_=ListNamespacesResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 401:
+                raise UnauthorizedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -1212,11 +1356,6 @@ class RawNamespacesClient:
             )
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
-
-class AsyncRawNamespacesClient:
-    def __init__(self, *, client_wrapper: AsyncClientWrapper):
-        self._client_wrapper = client_wrapper
-
     async def create(
         self,
         *,
@@ -1235,8 +1374,8 @@ class AsyncRawNamespacesClient:
 
         retention_window_ms : typing.Optional[int]
             The namespace's retention window, in milliseconds, which must be at least the grace window
-            (86400000, which is 24 hours). The reference server's maintenance sweep uses this window
-            for the namespace. Without this field, the namespace's window is the server's default
+            (86400000, which is 24 hours). An advance of the floor under the namespace's window, such
+            as the reference server's maintenance round sends, uses this window. Without this field, the namespace's window is the server's default
             window, if the server has one, which the capability document reports as
             `namespace.default_retention_window_ms`. A `retention_window` maintenance job can change
             or clear the window later.
@@ -1352,10 +1491,9 @@ class AsyncRawNamespacesClient:
 
     async def retrieve(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[NamespaceMetadata]:
         """
@@ -1363,18 +1501,13 @@ class AsyncRawNamespacesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1389,7 +1522,6 @@ class AsyncRawNamespacesClient:
             method="GET",
             params={
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             request_options=request_options,
         )
@@ -1469,7 +1601,7 @@ class AsyncRawNamespacesClient:
 
     async def delete(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         expected_head_seq: typing.Optional[CommitSeq] = None,
         request_options: typing.Optional[RequestOptions] = None,
@@ -1479,7 +1611,7 @@ class AsyncRawNamespacesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         expected_head_seq : typing.Optional[CommitSeq]
@@ -1527,6 +1659,17 @@ class AsyncRawNamespacesClient:
                 )
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -1591,7 +1734,7 @@ class AsyncRawNamespacesClient:
 
     async def fork(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         new_namespace_id: typing.Optional[NamespaceId] = OMIT,
         snapshot_id: typing.Optional[SnapshotId] = OMIT,
@@ -1602,7 +1745,7 @@ class AsyncRawNamespacesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The source namespace ID.
 
         new_namespace_id : typing.Optional[NamespaceId]
@@ -1659,6 +1802,17 @@ class AsyncRawNamespacesClient:
                 )
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -1734,11 +1888,10 @@ class AsyncRawNamespacesClient:
 
     async def next_merge_range(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         source_namespace_id: NamespaceId,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[NextMergeRangeResponse]:
         """
@@ -1746,22 +1899,18 @@ class AsyncRawNamespacesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace that the fork merges into.
 
         source_namespace_id : NamespaceId
             The fork whose next merge into the namespace the query reads. It has to be a fork of the
             namespace, or the fork that a rebase replays into the namespace.
 
-        consistency : typing.Optional[ReadConsistency]
+        consistency : typing.Optional[Consistency]
             How recently the read confirms the heads of the namespace and the fork. `eventual` (the
-            default, unless the server's `consistency` setting is `strong`) reads at the heads that the
-            server confirmed last while those confirmations are younger than the maximum staleness, and
-            `strong` confirms both heads before the read.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of a head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+            default) reads at the heads that the server confirmed last while those confirmations are
+            younger than the server's `max_staleness_ms`, and `strong` confirms both heads before the
+            read.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1777,7 +1926,6 @@ class AsyncRawNamespacesClient:
             params={
                 "source_namespace_id": source_namespace_id,
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             request_options=request_options,
         )
@@ -1846,17 +1994,6 @@ class AsyncRawNamespacesClient:
                         ),
                     ),
                 )
-            if _response.status_code == 501:
-                raise NotImplementedError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        ErrorResponse,
-                        parse_obj_as(
-                            type_=ErrorResponse,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
             if _response.status_code == 503:
                 raise ServiceUnavailableError(
                     headers=dict(_response.headers),
@@ -1879,7 +2016,7 @@ class AsyncRawNamespacesClient:
 
     async def merge(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         commit_id: CommitId,
         source_namespace_id: NamespaceId,
@@ -1892,7 +2029,7 @@ class AsyncRawNamespacesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace that the merge commits into.
 
         commit_id : CommitId
@@ -2019,17 +2156,6 @@ class AsyncRawNamespacesClient:
                         ),
                     ),
                 )
-            if _response.status_code == 501:
-                raise NotImplementedError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        ErrorResponse,
-                        parse_obj_as(
-                            type_=ErrorResponse,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
             if _response.status_code == 503:
                 raise ServiceUnavailableError(
                     headers=dict(_response.headers),
@@ -2052,7 +2178,7 @@ class AsyncRawNamespacesClient:
 
     async def fork_for_rebase(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         source_namespace_id: NamespaceId,
         new_namespace_id: typing.Optional[NamespaceId] = OMIT,
@@ -2063,7 +2189,7 @@ class AsyncRawNamespacesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace that the fork was forked from.
 
         source_namespace_id : NamespaceId
@@ -2185,17 +2311,6 @@ class AsyncRawNamespacesClient:
                         ),
                     ),
                 )
-            if _response.status_code == 501:
-                raise NotImplementedError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        ErrorResponse,
-                        parse_obj_as(
-                            type_=ErrorResponse,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
             if _response.status_code == 503:
                 raise ServiceUnavailableError(
                     headers=dict(_response.headers),
@@ -2218,7 +2333,7 @@ class AsyncRawNamespacesClient:
 
     async def replay(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         commit_id: CommitId,
         source_namespace_id: NamespaceId,
@@ -2231,7 +2346,7 @@ class AsyncRawNamespacesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The rebase's new fork, which the replay commit commits into.
 
         commit_id : CommitId
@@ -2349,17 +2464,6 @@ class AsyncRawNamespacesClient:
                 )
             if _response.status_code == 413:
                 raise ContentTooLargeError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        ErrorResponse,
-                        parse_obj_as(
-                            type_=ErrorResponse,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            if _response.status_code == 501:
-                raise NotImplementedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,

@@ -6,6 +6,7 @@ import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from .commit_seq import CommitSeq
 from .merge import Merge
+from .namespace_id import NamespaceId
 
 
 class NextMergeRangeOutcomeRangeStartBelowFloor(UniversalBaseModel):
@@ -23,8 +24,13 @@ class NextMergeRangeOutcomeRangeStartBelowFloor(UniversalBaseModel):
 
     merge: typing.Optional[Merge] = pydantic.Field(default=None)
     """
-    The fork's newest merge into the namespace, as for `open`. It's absent before the
-    fork's first merge.
+    The fork's newest range in the namespace's merge index, as for `open`. It's absent
+    before the fork's first merge.
+    """
+
+    namespace_id: NamespaceId = pydantic.Field()
+    """
+    The namespace that the fork merges into (or, for a rebase, the rebase's new fork).
     """
 
     next_after_seq: CommitSeq = pydantic.Field()
@@ -40,6 +46,11 @@ class NextMergeRangeOutcomeRangeStartBelowFloor(UniversalBaseModel):
     source_head_seq: CommitSeq = pydantic.Field()
     """
     The fork's head sequence when the server read it.
+    """
+
+    source_namespace_id: NamespaceId = pydantic.Field()
+    """
+    The fork whose next merge range was queried.
     """
 
     if IS_PYDANTIC_V2:

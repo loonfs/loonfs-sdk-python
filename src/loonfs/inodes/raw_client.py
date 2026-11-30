@@ -14,18 +14,21 @@ from ..core.request_options import RequestOptions
 from ..errors.bad_request_error import BadRequestError
 from ..errors.conflict_error import ConflictError
 from ..errors.content_too_large_error import ContentTooLargeError
+from ..errors.forbidden_error import ForbiddenError
 from ..errors.gone_error import GoneError
 from ..errors.not_found_error import NotFoundError
 from ..errors.not_implemented_error import NotImplementedError
 from ..errors.range_not_satisfiable_error import RangeNotSatisfiableError
 from ..errors.service_unavailable_error import ServiceUnavailableError
 from ..errors.unauthorized_error import UnauthorizedError
+from ..types.consistency import Consistency
 from ..types.create_download_by_inode_response import CreateDownloadByInodeResponse
 from ..types.error_response import ErrorResponse
+from ..types.inode_id import InodeId
 from ..types.list_file_revisions_response import ListFileRevisionsResponse
 from ..types.list_inode_children_response import ListInodeChildrenResponse
+from ..types.namespace_id import NamespaceId
 from ..types.path_entry import PathEntry
-from ..types.read_consistency import ReadConsistency
 from ..types.revision_no import RevisionNo
 from ..types.snapshot_id import SnapshotId
 from pydantic import ValidationError
@@ -40,13 +43,12 @@ class RawInodesClient:
 
     def retrieve(
         self,
-        namespace_id: str,
-        inode_id: str,
+        namespace_id: NamespaceId,
+        inode_id: InodeId,
         *,
         include_attributes: typing.Optional[bool] = None,
         snapshot_id: typing.Optional[SnapshotId] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[PathEntry]:
         """
@@ -54,10 +56,10 @@ class RawInodesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
-        inode_id : str
+        inode_id : InodeId
             The inode ID.
 
         include_attributes : typing.Optional[bool]
@@ -67,15 +69,11 @@ class RawInodesClient:
         snapshot_id : typing.Optional[SnapshotId]
             The snapshot whose captured path state to read.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -92,7 +90,6 @@ class RawInodesClient:
                 "include_attributes": include_attributes,
                 "snapshot_id": snapshot_id,
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             request_options=request_options,
         )
@@ -119,6 +116,17 @@ class RawInodesClient:
                 )
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -172,16 +180,15 @@ class RawInodesClient:
 
     def list_children(
         self,
-        namespace_id: str,
-        inode_id: str,
+        namespace_id: NamespaceId,
+        inode_id: InodeId,
         *,
         limit: typing.Optional[int] = None,
         cursor: typing.Optional[str] = None,
         include_attributes: typing.Optional[bool] = None,
         recursive: typing.Optional[bool] = None,
         snapshot_id: typing.Optional[SnapshotId] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[ListInodeChildrenResponse]:
         """
@@ -189,10 +196,10 @@ class RawInodesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
-        inode_id : str
+        inode_id : InodeId
             The directory's inode ID.
 
         limit : typing.Optional[int]
@@ -213,15 +220,11 @@ class RawInodesClient:
         snapshot_id : typing.Optional[SnapshotId]
             The snapshot whose captured directory state to read.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -241,7 +244,6 @@ class RawInodesClient:
                 "recursive": recursive,
                 "snapshot_id": snapshot_id,
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             request_options=request_options,
         )
@@ -268,6 +270,17 @@ class RawInodesClient:
                 )
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -333,12 +346,11 @@ class RawInodesClient:
     @contextlib.contextmanager
     def content(
         self,
-        namespace_id: str,
-        inode_id: str,
+        namespace_id: NamespaceId,
+        inode_id: InodeId,
         *,
         snapshot_id: typing.Optional[SnapshotId] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         range: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Iterator[HttpResponse[typing.Iterator[bytes]]]:
@@ -347,24 +359,20 @@ class RawInodesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
-        inode_id : str
+        inode_id : InodeId
             The file's inode ID.
 
         snapshot_id : typing.Optional[SnapshotId]
             The snapshot whose captured file revision to read.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         range : typing.Optional[str]
             One byte range of the file to read instead of the whole file, as `bytes=start-end`, where `end` is the offset of the last byte, or as `bytes=start-`. An `end` past the last byte reads to the end of the file. Any other value, including a suffix range or several ranges, returns 400 `invalid_request`.
@@ -383,7 +391,6 @@ class RawInodesClient:
             params={
                 "snapshot_id": snapshot_id,
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             headers={
                 "Range": str(range) if range is not None else None,
@@ -412,6 +419,17 @@ class RawInodesClient:
                         )
                     if _response.status_code == 401:
                         raise UnauthorizedError(
+                            headers=dict(_response.headers),
+                            body=typing.cast(
+                                ErrorResponse,
+                                parse_obj_as(
+                                    type_=ErrorResponse,  # type: ignore
+                                    object_=_response.json(),
+                                ),
+                            ),
+                        )
+                    if _response.status_code == 403:
+                        raise ForbiddenError(
                             headers=dict(_response.headers),
                             body=typing.cast(
                                 ErrorResponse,
@@ -505,11 +523,10 @@ class RawInodesClient:
 
     def create_download(
         self,
-        namespace_id: str,
-        inode_id: str,
+        namespace_id: NamespaceId,
+        inode_id: InodeId,
         *,
-        consistency: typing.Optional[ReadConsistency] = OMIT,
-        max_staleness_ms: typing.Optional[int] = OMIT,
+        consistency: typing.Optional[Consistency] = OMIT,
         snapshot_id: typing.Optional[SnapshotId] = OMIT,
         start_offset: typing.Optional[int] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
@@ -519,21 +536,17 @@ class RawInodesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
-        inode_id : str
+        inode_id : InodeId
             The file's inode ID.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency` set to `eventual`, how old the server's last confirmation of the head can
-            be, in milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         snapshot_id : typing.Optional[SnapshotId]
             A snapshot to read the file from. The download reads the revision that the snapshot
@@ -556,7 +569,6 @@ class RawInodesClient:
             method="POST",
             json={
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
                 "snapshot_id": snapshot_id,
                 "start_offset": start_offset,
             },
@@ -589,6 +601,17 @@ class RawInodesClient:
                 )
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -675,13 +698,13 @@ class RawInodesClient:
 
     def list_revisions(
         self,
-        namespace_id: str,
-        inode_id: str,
+        namespace_id: NamespaceId,
+        inode_id: InodeId,
         *,
         limit: typing.Optional[int] = None,
         cursor: typing.Optional[str] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        snapshot_id: typing.Optional[SnapshotId] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[ListFileRevisionsResponse]:
         """
@@ -689,10 +712,10 @@ class RawInodesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
-        inode_id : str
+        inode_id : InodeId
             The file's inode ID.
 
         limit : typing.Optional[int]
@@ -701,15 +724,15 @@ class RawInodesClient:
         cursor : typing.Optional[str]
             The opaque cursor that the previous page returned.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read.
+        snapshot_id : typing.Optional[SnapshotId]
+            The snapshot whose state to list the file's revisions in. The listing starts at the
+            revision that the snapshot captured.
 
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -725,8 +748,8 @@ class RawInodesClient:
             params={
                 "limit": limit,
                 "cursor": cursor,
+                "snapshot_id": snapshot_id,
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             request_options=request_options,
         )
@@ -753,6 +776,17 @@ class RawInodesClient:
                 )
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -818,13 +852,12 @@ class RawInodesClient:
     @contextlib.contextmanager
     def revision_content(
         self,
-        namespace_id: str,
-        inode_id: str,
+        namespace_id: NamespaceId,
+        inode_id: InodeId,
         revision_no: RevisionNo,
         *,
         snapshot_id: typing.Optional[SnapshotId] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         range: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Iterator[HttpResponse[typing.Iterator[bytes]]]:
@@ -833,10 +866,10 @@ class RawInodesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
-        inode_id : str
+        inode_id : InodeId
             The file's inode ID.
 
         revision_no : RevisionNo
@@ -846,15 +879,11 @@ class RawInodesClient:
             A snapshot, or one of the namespace's fork snapshots, whose state to find the revision
             in. The snapshot's manifest keeps the revision after the namespace's retention floor passes it.
 
-        consistency : typing.Optional[ReadConsistency]
+        consistency : typing.Optional[Consistency]
             How recently the read confirms the namespace head that it finds the revision in. `eventual`
-            (the default, unless the server's `consistency` setting is `strong`) reads at the head that
-            the server confirmed last while that confirmation is younger than the maximum staleness, and
-            `strong` confirms the head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+            (the default) reads at the head that the server confirmed last while that confirmation is
+            younger than the server's `max_staleness_ms`, and `strong` confirms the head before the
+            read. It can't be combined with `snapshot_id`.
 
         range : typing.Optional[str]
             One byte range of the file to read instead of the whole file, as `bytes=start-end`, where `end` is the offset of the last byte, or as `bytes=start-`. An `end` past the last byte reads to the end of the file. Any other value, including a suffix range or several ranges, returns 400 `invalid_request`.
@@ -873,7 +902,6 @@ class RawInodesClient:
             params={
                 "snapshot_id": snapshot_id,
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             headers={
                 "Range": str(range) if range is not None else None,
@@ -902,6 +930,17 @@ class RawInodesClient:
                         )
                     if _response.status_code == 401:
                         raise UnauthorizedError(
+                            headers=dict(_response.headers),
+                            body=typing.cast(
+                                ErrorResponse,
+                                parse_obj_as(
+                                    type_=ErrorResponse,  # type: ignore
+                                    object_=_response.json(),
+                                ),
+                            ),
+                        )
+                    if _response.status_code == 403:
+                        raise ForbiddenError(
                             headers=dict(_response.headers),
                             body=typing.cast(
                                 ErrorResponse,
@@ -995,12 +1034,11 @@ class RawInodesClient:
 
     def create_revision_download(
         self,
-        namespace_id: str,
-        inode_id: str,
+        namespace_id: NamespaceId,
+        inode_id: InodeId,
         revision_no: RevisionNo,
         *,
-        consistency: typing.Optional[ReadConsistency] = OMIT,
-        max_staleness_ms: typing.Optional[int] = OMIT,
+        consistency: typing.Optional[Consistency] = OMIT,
         snapshot_id: typing.Optional[SnapshotId] = OMIT,
         start_offset: typing.Optional[int] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
@@ -1010,24 +1048,20 @@ class RawInodesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
-        inode_id : str
+        inode_id : InodeId
             The file's inode ID.
 
         revision_no : RevisionNo
             The revision number.
 
-        consistency : typing.Optional[ReadConsistency]
+        consistency : typing.Optional[Consistency]
             How recently the read confirms the namespace head that it finds the revision in. `eventual`
-            (the default, unless the server's `consistency` setting is `strong`) reads at the head that
-            the server confirmed last while that confirmation is younger than the maximum staleness,
-            and `strong` confirms the head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency` set to `eventual`, how old the server's last confirmation of the head can
-            be, in milliseconds. The default is the server's `max_staleness_ms`.
+            (the default) reads at the head that the server confirmed last while that confirmation is
+            younger than the server's `max_staleness_ms`, and `strong` confirms the head before the
+            read. It can't be combined with `snapshot_id`.
 
         snapshot_id : typing.Optional[SnapshotId]
             A snapshot to find the revision in instead of the live head. The snapshot keeps the
@@ -1051,7 +1085,6 @@ class RawInodesClient:
             method="POST",
             json={
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
                 "snapshot_id": snapshot_id,
                 "start_offset": start_offset,
             },
@@ -1084,6 +1117,17 @@ class RawInodesClient:
                 )
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -1175,13 +1219,12 @@ class AsyncRawInodesClient:
 
     async def retrieve(
         self,
-        namespace_id: str,
-        inode_id: str,
+        namespace_id: NamespaceId,
+        inode_id: InodeId,
         *,
         include_attributes: typing.Optional[bool] = None,
         snapshot_id: typing.Optional[SnapshotId] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[PathEntry]:
         """
@@ -1189,10 +1232,10 @@ class AsyncRawInodesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
-        inode_id : str
+        inode_id : InodeId
             The inode ID.
 
         include_attributes : typing.Optional[bool]
@@ -1202,15 +1245,11 @@ class AsyncRawInodesClient:
         snapshot_id : typing.Optional[SnapshotId]
             The snapshot whose captured path state to read.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1227,7 +1266,6 @@ class AsyncRawInodesClient:
                 "include_attributes": include_attributes,
                 "snapshot_id": snapshot_id,
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             request_options=request_options,
         )
@@ -1254,6 +1292,17 @@ class AsyncRawInodesClient:
                 )
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -1307,16 +1356,15 @@ class AsyncRawInodesClient:
 
     async def list_children(
         self,
-        namespace_id: str,
-        inode_id: str,
+        namespace_id: NamespaceId,
+        inode_id: InodeId,
         *,
         limit: typing.Optional[int] = None,
         cursor: typing.Optional[str] = None,
         include_attributes: typing.Optional[bool] = None,
         recursive: typing.Optional[bool] = None,
         snapshot_id: typing.Optional[SnapshotId] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[ListInodeChildrenResponse]:
         """
@@ -1324,10 +1372,10 @@ class AsyncRawInodesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
-        inode_id : str
+        inode_id : InodeId
             The directory's inode ID.
 
         limit : typing.Optional[int]
@@ -1348,15 +1396,11 @@ class AsyncRawInodesClient:
         snapshot_id : typing.Optional[SnapshotId]
             The snapshot whose captured directory state to read.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1376,7 +1420,6 @@ class AsyncRawInodesClient:
                 "recursive": recursive,
                 "snapshot_id": snapshot_id,
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             request_options=request_options,
         )
@@ -1403,6 +1446,17 @@ class AsyncRawInodesClient:
                 )
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -1468,12 +1522,11 @@ class AsyncRawInodesClient:
     @contextlib.asynccontextmanager
     async def content(
         self,
-        namespace_id: str,
-        inode_id: str,
+        namespace_id: NamespaceId,
+        inode_id: InodeId,
         *,
         snapshot_id: typing.Optional[SnapshotId] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         range: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.AsyncIterator[AsyncHttpResponse[typing.AsyncIterator[bytes]]]:
@@ -1482,24 +1535,20 @@ class AsyncRawInodesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
-        inode_id : str
+        inode_id : InodeId
             The file's inode ID.
 
         snapshot_id : typing.Optional[SnapshotId]
             The snapshot whose captured file revision to read.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         range : typing.Optional[str]
             One byte range of the file to read instead of the whole file, as `bytes=start-end`, where `end` is the offset of the last byte, or as `bytes=start-`. An `end` past the last byte reads to the end of the file. Any other value, including a suffix range or several ranges, returns 400 `invalid_request`.
@@ -1518,7 +1567,6 @@ class AsyncRawInodesClient:
             params={
                 "snapshot_id": snapshot_id,
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             headers={
                 "Range": str(range) if range is not None else None,
@@ -1548,6 +1596,17 @@ class AsyncRawInodesClient:
                         )
                     if _response.status_code == 401:
                         raise UnauthorizedError(
+                            headers=dict(_response.headers),
+                            body=typing.cast(
+                                ErrorResponse,
+                                parse_obj_as(
+                                    type_=ErrorResponse,  # type: ignore
+                                    object_=_response.json(),
+                                ),
+                            ),
+                        )
+                    if _response.status_code == 403:
+                        raise ForbiddenError(
                             headers=dict(_response.headers),
                             body=typing.cast(
                                 ErrorResponse,
@@ -1641,11 +1700,10 @@ class AsyncRawInodesClient:
 
     async def create_download(
         self,
-        namespace_id: str,
-        inode_id: str,
+        namespace_id: NamespaceId,
+        inode_id: InodeId,
         *,
-        consistency: typing.Optional[ReadConsistency] = OMIT,
-        max_staleness_ms: typing.Optional[int] = OMIT,
+        consistency: typing.Optional[Consistency] = OMIT,
         snapshot_id: typing.Optional[SnapshotId] = OMIT,
         start_offset: typing.Optional[int] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
@@ -1655,21 +1713,17 @@ class AsyncRawInodesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
-        inode_id : str
+        inode_id : InodeId
             The file's inode ID.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency` set to `eventual`, how old the server's last confirmation of the head can
-            be, in milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         snapshot_id : typing.Optional[SnapshotId]
             A snapshot to read the file from. The download reads the revision that the snapshot
@@ -1692,7 +1746,6 @@ class AsyncRawInodesClient:
             method="POST",
             json={
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
                 "snapshot_id": snapshot_id,
                 "start_offset": start_offset,
             },
@@ -1725,6 +1778,17 @@ class AsyncRawInodesClient:
                 )
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -1811,13 +1875,13 @@ class AsyncRawInodesClient:
 
     async def list_revisions(
         self,
-        namespace_id: str,
-        inode_id: str,
+        namespace_id: NamespaceId,
+        inode_id: InodeId,
         *,
         limit: typing.Optional[int] = None,
         cursor: typing.Optional[str] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        snapshot_id: typing.Optional[SnapshotId] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[ListFileRevisionsResponse]:
         """
@@ -1825,10 +1889,10 @@ class AsyncRawInodesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
-        inode_id : str
+        inode_id : InodeId
             The file's inode ID.
 
         limit : typing.Optional[int]
@@ -1837,15 +1901,15 @@ class AsyncRawInodesClient:
         cursor : typing.Optional[str]
             The opaque cursor that the previous page returned.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read.
+        snapshot_id : typing.Optional[SnapshotId]
+            The snapshot whose state to list the file's revisions in. The listing starts at the
+            revision that the snapshot captured.
 
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1861,8 +1925,8 @@ class AsyncRawInodesClient:
             params={
                 "limit": limit,
                 "cursor": cursor,
+                "snapshot_id": snapshot_id,
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             request_options=request_options,
         )
@@ -1889,6 +1953,17 @@ class AsyncRawInodesClient:
                 )
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -1954,13 +2029,12 @@ class AsyncRawInodesClient:
     @contextlib.asynccontextmanager
     async def revision_content(
         self,
-        namespace_id: str,
-        inode_id: str,
+        namespace_id: NamespaceId,
+        inode_id: InodeId,
         revision_no: RevisionNo,
         *,
         snapshot_id: typing.Optional[SnapshotId] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         range: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.AsyncIterator[AsyncHttpResponse[typing.AsyncIterator[bytes]]]:
@@ -1969,10 +2043,10 @@ class AsyncRawInodesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
-        inode_id : str
+        inode_id : InodeId
             The file's inode ID.
 
         revision_no : RevisionNo
@@ -1982,15 +2056,11 @@ class AsyncRawInodesClient:
             A snapshot, or one of the namespace's fork snapshots, whose state to find the revision
             in. The snapshot's manifest keeps the revision after the namespace's retention floor passes it.
 
-        consistency : typing.Optional[ReadConsistency]
+        consistency : typing.Optional[Consistency]
             How recently the read confirms the namespace head that it finds the revision in. `eventual`
-            (the default, unless the server's `consistency` setting is `strong`) reads at the head that
-            the server confirmed last while that confirmation is younger than the maximum staleness, and
-            `strong` confirms the head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+            (the default) reads at the head that the server confirmed last while that confirmation is
+            younger than the server's `max_staleness_ms`, and `strong` confirms the head before the
+            read. It can't be combined with `snapshot_id`.
 
         range : typing.Optional[str]
             One byte range of the file to read instead of the whole file, as `bytes=start-end`, where `end` is the offset of the last byte, or as `bytes=start-`. An `end` past the last byte reads to the end of the file. Any other value, including a suffix range or several ranges, returns 400 `invalid_request`.
@@ -2009,7 +2079,6 @@ class AsyncRawInodesClient:
             params={
                 "snapshot_id": snapshot_id,
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             headers={
                 "Range": str(range) if range is not None else None,
@@ -2039,6 +2108,17 @@ class AsyncRawInodesClient:
                         )
                     if _response.status_code == 401:
                         raise UnauthorizedError(
+                            headers=dict(_response.headers),
+                            body=typing.cast(
+                                ErrorResponse,
+                                parse_obj_as(
+                                    type_=ErrorResponse,  # type: ignore
+                                    object_=_response.json(),
+                                ),
+                            ),
+                        )
+                    if _response.status_code == 403:
+                        raise ForbiddenError(
                             headers=dict(_response.headers),
                             body=typing.cast(
                                 ErrorResponse,
@@ -2132,12 +2212,11 @@ class AsyncRawInodesClient:
 
     async def create_revision_download(
         self,
-        namespace_id: str,
-        inode_id: str,
+        namespace_id: NamespaceId,
+        inode_id: InodeId,
         revision_no: RevisionNo,
         *,
-        consistency: typing.Optional[ReadConsistency] = OMIT,
-        max_staleness_ms: typing.Optional[int] = OMIT,
+        consistency: typing.Optional[Consistency] = OMIT,
         snapshot_id: typing.Optional[SnapshotId] = OMIT,
         start_offset: typing.Optional[int] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
@@ -2147,24 +2226,20 @@ class AsyncRawInodesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
-        inode_id : str
+        inode_id : InodeId
             The file's inode ID.
 
         revision_no : RevisionNo
             The revision number.
 
-        consistency : typing.Optional[ReadConsistency]
+        consistency : typing.Optional[Consistency]
             How recently the read confirms the namespace head that it finds the revision in. `eventual`
-            (the default, unless the server's `consistency` setting is `strong`) reads at the head that
-            the server confirmed last while that confirmation is younger than the maximum staleness,
-            and `strong` confirms the head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency` set to `eventual`, how old the server's last confirmation of the head can
-            be, in milliseconds. The default is the server's `max_staleness_ms`.
+            (the default) reads at the head that the server confirmed last while that confirmation is
+            younger than the server's `max_staleness_ms`, and `strong` confirms the head before the
+            read. It can't be combined with `snapshot_id`.
 
         snapshot_id : typing.Optional[SnapshotId]
             A snapshot to find the revision in instead of the live head. The snapshot keeps the
@@ -2188,7 +2263,6 @@ class AsyncRawInodesClient:
             method="POST",
             json={
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
                 "snapshot_id": snapshot_id,
                 "start_offset": start_offset,
             },
@@ -2221,6 +2295,17 @@ class AsyncRawInodesClient:
                 )
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,

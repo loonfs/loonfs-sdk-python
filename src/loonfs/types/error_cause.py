@@ -3,5 +3,5 @@
 import typing
 
 ErrorCause = typing.Union[
-    typing.Literal["manifest_missing", "publication_budget", "deadline", "unconfirmed"], typing.Any
+    typing.Literal["manifest_missing", "publication_budget", "lost_race", "deadline", "unconfirmed"], typing.Any
 ]

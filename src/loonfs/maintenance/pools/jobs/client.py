@@ -4,6 +4,7 @@ import typing
 
 from ....core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ....core.request_options import RequestOptions
+from ....types.pool_id import PoolId
 from ....types.run_pool_maintenance_job_request import RunPoolMaintenanceJobRequest
 from ....types.run_pool_maintenance_job_response import RunPoolMaintenanceJobResponse
 from .raw_client import AsyncRawJobsClient, RawJobsClient
@@ -29,17 +30,17 @@ class JobsClient:
 
     def create(
         self,
-        pool_id: str,
+        pool_id: PoolId,
         *,
         request: RunPoolMaintenanceJobRequest,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> RunPoolMaintenanceJobResponse:
         """
-        Runs one maintenance job for the pool. The body's `kind` selects the job, which is `gc`. The response includes the same `kind` and the job's result. A `gc` job lists the pool's upload sessions and member entries, reads the roots of every member of the pool, and then sweeps the pool's content objects, upload records, and temporary objects to the end. Each listing starts at the beginning, and the job doesn't keep a position to continue from.
+        Runs one maintenance job for the pool. The body's `kind` selects the job, which is `gc`. The response includes the same `kind` and the job's result. A `gc` job lists the pool's upload sessions and member entries, reads the roots of every member of the pool, and then sweeps the pool's content objects and upload records to the end. Each listing starts at the beginning, and the job doesn't keep a position to continue from.
 
         Parameters
         ----------
-        pool_id : str
+        pool_id : PoolId
             The pool ID.
 
         request : RunPoolMaintenanceJobRequest
@@ -64,7 +65,7 @@ class JobsClient:
             base_url="https://yourhost.com/path/to/api",
         )
         client.maintenance.pools.jobs.create(
-            pool_id="pool_id",
+            pool_id="pool_3s0drmj8em84yb4mnetqkz2j0x",
             request=RunPoolMaintenanceJobRequest_Gc(),
         )
         """
@@ -89,17 +90,17 @@ class AsyncJobsClient:
 
     async def create(
         self,
-        pool_id: str,
+        pool_id: PoolId,
         *,
         request: RunPoolMaintenanceJobRequest,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> RunPoolMaintenanceJobResponse:
         """
-        Runs one maintenance job for the pool. The body's `kind` selects the job, which is `gc`. The response includes the same `kind` and the job's result. A `gc` job lists the pool's upload sessions and member entries, reads the roots of every member of the pool, and then sweeps the pool's content objects, upload records, and temporary objects to the end. Each listing starts at the beginning, and the job doesn't keep a position to continue from.
+        Runs one maintenance job for the pool. The body's `kind` selects the job, which is `gc`. The response includes the same `kind` and the job's result. A `gc` job lists the pool's upload sessions and member entries, reads the roots of every member of the pool, and then sweeps the pool's content objects and upload records to the end. Each listing starts at the beginning, and the job doesn't keep a position to continue from.
 
         Parameters
         ----------
-        pool_id : str
+        pool_id : PoolId
             The pool ID.
 
         request : RunPoolMaintenanceJobRequest
@@ -129,7 +130,7 @@ class AsyncJobsClient:
 
         async def main() -> None:
             await client.maintenance.pools.jobs.create(
-                pool_id="pool_id",
+                pool_id="pool_3s0drmj8em84yb4mnetqkz2j0x",
                 request=RunPoolMaintenanceJobRequest_Gc(),
             )
 

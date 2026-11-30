@@ -10,6 +10,7 @@ from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from .commit_seq import CommitSeq
 from .deleted_object_counts import DeletedObjectCounts
 from .deleted_snapshots_by_owner import DeletedSnapshotsByOwner
+from .install_job_outcome import InstallJobOutcome
 from .metadata_maintenance_outcome import MetadataMaintenanceOutcome
 from .metadata_skipped_work import MetadataSkippedWork
 from .namespace_id import NamespaceId
@@ -42,6 +43,27 @@ class RunMaintenanceJobResponse_Gc(UniversalBaseModel):
             extra = pydantic.Extra.allow
 
 
+class RunMaintenanceJobResponse_Install(UniversalBaseModel):
+    """
+    The result of one maintenance job.
+
+    The `kind` matches the request.
+    """
+
+    kind: typing.Literal["install"] = "install"
+    namespace_id: NamespaceId
+    outcome: InstallJobOutcome
+
+    if IS_PYDANTIC_V2:
+        model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
+    else:
+
+        class Config:
+            frozen = True
+            smart_union = True
+            extra = pydantic.Extra.allow
+
+
 class RunMaintenanceJobResponse_Metadata(UniversalBaseModel):
     """
     The result of one maintenance job.
@@ -52,6 +74,7 @@ class RunMaintenanceJobResponse_Metadata(UniversalBaseModel):
     kind: typing.Literal["metadata"] = "metadata"
     compaction_units: int
     namespace_id: NamespaceId
+    next_due_at_ms: typing.Optional[int] = None
     outcome: MetadataMaintenanceOutcome
     skipped: typing.Optional[typing.List[MetadataSkippedWork]] = None
 
@@ -74,6 +97,7 @@ class RunMaintenanceJobResponse_Retention(UniversalBaseModel):
 
     kind: typing.Literal["retention"] = "retention"
     namespace_id: NamespaceId
+    next_due_at_ms: typing.Optional[int] = None
     retention_floor_seq: CommitSeq
 
     if IS_PYDANTIC_V2:
@@ -110,6 +134,7 @@ class RunMaintenanceJobResponse_RetentionWindow(UniversalBaseModel):
 RunMaintenanceJobResponse = typing_extensions.Annotated[
     typing.Union[
         RunMaintenanceJobResponse_Gc,
+        RunMaintenanceJobResponse_Install,
         RunMaintenanceJobResponse_Metadata,
         RunMaintenanceJobResponse_Retention,
         RunMaintenanceJobResponse_RetentionWindow,

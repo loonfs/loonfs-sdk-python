@@ -5,12 +5,13 @@ import typing
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ..core.request_options import RequestOptions
 from ..types.absolute_path import AbsolutePath
+from ..types.consistency import Consistency
 from ..types.create_download_response import CreateDownloadResponse
 from ..types.grep_response import GrepResponse
 from ..types.list_file_revisions_response import ListFileRevisionsResponse
 from ..types.list_path_entries_response import ListPathEntriesResponse
+from ..types.namespace_id import NamespaceId
 from ..types.path_entry import PathEntry
-from ..types.read_consistency import ReadConsistency
 from ..types.revision_no import RevisionNo
 from ..types.snapshot_id import SnapshotId
 from .raw_client import AsyncRawFilesClient, RawFilesClient
@@ -36,13 +37,12 @@ class FilesClient:
 
     def content(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         path: str,
         revision_no: typing.Optional[RevisionNo] = None,
         snapshot_id: typing.Optional[SnapshotId] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         range: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Iterator[bytes]:
@@ -51,7 +51,7 @@ class FilesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         path : str
@@ -63,15 +63,11 @@ class FilesClient:
         snapshot_id : typing.Optional[SnapshotId]
             The snapshot whose captured file revision to read.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         range : typing.Optional[str]
             One byte range of the file to read instead of the whole file, as `bytes=start-end`, where `end` is the offset of the last byte, or as `bytes=start-`. An `end` past the last byte reads to the end of the file. Any other value, including a suffix range or several ranges, returns 400 `invalid_request`.
@@ -106,7 +102,6 @@ class FilesClient:
             revision_no=revision_no,
             snapshot_id=snapshot_id,
             consistency=consistency,
-            max_staleness_ms=max_staleness_ms,
             range=range,
             request_options=request_options,
         ) as r:
@@ -114,11 +109,10 @@ class FilesClient:
 
     def create_download(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         path: AbsolutePath,
-        consistency: typing.Optional[ReadConsistency] = OMIT,
-        max_staleness_ms: typing.Optional[int] = OMIT,
+        consistency: typing.Optional[Consistency] = OMIT,
         revision_no: typing.Optional[RevisionNo] = OMIT,
         snapshot_id: typing.Optional[SnapshotId] = OMIT,
         start_offset: typing.Optional[int] = OMIT,
@@ -129,21 +123,17 @@ class FilesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         path : AbsolutePath
             The absolute path of the file to read.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency` set to `eventual`, how old the server's last confirmation of the head can
-            be, in milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         revision_no : typing.Optional[RevisionNo]
             The revision to read. Omit it to read the path's current revision. It can't be combined with
@@ -179,7 +169,7 @@ class FilesClient:
             base_url="https://yourhost.com/path/to/api",
         )
         client.files.create_download(
-            namespace_id="namespace_id",
+            namespace_id="demo",
             path="/docs/report.txt",
         )
         """
@@ -187,7 +177,6 @@ class FilesClient:
             namespace_id,
             path=path,
             consistency=consistency,
-            max_staleness_ms=max_staleness_ms,
             revision_no=revision_no,
             snapshot_id=snapshot_id,
             start_offset=start_offset,
@@ -197,7 +186,7 @@ class FilesClient:
 
     def list(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         path: str,
         limit: typing.Optional[int] = None,
@@ -205,8 +194,7 @@ class FilesClient:
         include_attributes: typing.Optional[bool] = None,
         recursive: typing.Optional[bool] = None,
         snapshot_id: typing.Optional[SnapshotId] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> ListPathEntriesResponse:
         """
@@ -214,7 +202,7 @@ class FilesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         path : str
@@ -238,15 +226,11 @@ class FilesClient:
         snapshot_id : typing.Optional[SnapshotId]
             The snapshot whose captured directory state to read.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -268,7 +252,7 @@ class FilesClient:
             base_url="https://yourhost.com/path/to/api",
         )
         client.files.list(
-            namespace_id="namespace_id",
+            namespace_id="demo",
             path="path",
             snapshot_id="snp_0000000000000tfy68ekkbj6bx",
         )
@@ -282,20 +266,18 @@ class FilesClient:
             recursive=recursive,
             snapshot_id=snapshot_id,
             consistency=consistency,
-            max_staleness_ms=max_staleness_ms,
             request_options=request_options,
         )
         return _response.data
 
     def retrieve(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         path: str,
         include_attributes: typing.Optional[bool] = None,
         snapshot_id: typing.Optional[SnapshotId] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> PathEntry:
         """
@@ -303,7 +285,7 @@ class FilesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         path : str
@@ -316,15 +298,11 @@ class FilesClient:
         snapshot_id : typing.Optional[SnapshotId]
             The snapshot whose captured path state to read.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -346,7 +324,7 @@ class FilesClient:
             base_url="https://yourhost.com/path/to/api",
         )
         client.files.retrieve(
-            namespace_id="namespace_id",
+            namespace_id="demo",
             path="path",
             snapshot_id="snp_0000000000000tfy68ekkbj6bx",
         )
@@ -357,20 +335,19 @@ class FilesClient:
             include_attributes=include_attributes,
             snapshot_id=snapshot_id,
             consistency=consistency,
-            max_staleness_ms=max_staleness_ms,
             request_options=request_options,
         )
         return _response.data
 
     def list_revisions(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         path: str,
         limit: typing.Optional[int] = None,
         cursor: typing.Optional[str] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        snapshot_id: typing.Optional[SnapshotId] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> ListFileRevisionsResponse:
         """
@@ -378,7 +355,7 @@ class FilesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         path : str
@@ -390,15 +367,15 @@ class FilesClient:
         cursor : typing.Optional[str]
             The opaque cursor that the previous page returned.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read.
+        snapshot_id : typing.Optional[SnapshotId]
+            The snapshot whose state to list the file's revisions in. The listing starts at the
+            revision that the snapshot captured.
 
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -420,8 +397,9 @@ class FilesClient:
             base_url="https://yourhost.com/path/to/api",
         )
         client.files.list_revisions(
-            namespace_id="namespace_id",
+            namespace_id="demo",
             path="path",
+            snapshot_id="snp_0000000000000tfy68ekkbj6bx",
         )
         """
         _response = self._raw_client.list_revisions(
@@ -429,15 +407,15 @@ class FilesClient:
             path=path,
             limit=limit,
             cursor=cursor,
+            snapshot_id=snapshot_id,
             consistency=consistency,
-            max_staleness_ms=max_staleness_ms,
             request_options=request_options,
         )
         return _response.data
 
     def grep(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         pattern: str,
         case_insensitive: typing.Optional[bool] = None,
@@ -447,8 +425,7 @@ class FilesClient:
         allow_stale: typing.Optional[bool] = None,
         limit: typing.Optional[int] = None,
         cursor: typing.Optional[str] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> GrepResponse:
         """
@@ -456,7 +433,7 @@ class FilesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         pattern : str
@@ -487,15 +464,11 @@ class FilesClient:
         cursor : typing.Optional[str]
             The opaque cursor that the previous page returned.
 
-        consistency : typing.Optional[ReadConsistency]
+        consistency : typing.Optional[Consistency]
             How recently a first page confirms the namespace head that it reads. `eventual` (the
-            default, unless the server's `consistency` setting is `strong`) reads at the head that the
-            server confirmed last while that confirmation is younger than the maximum staleness, and
-            `strong` confirms the head before the read. A later page reads at the first page's head.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+            default) reads at the head that the server confirmed last while that confirmation is younger
+            than the server's `max_staleness_ms`, and `strong` confirms the head before the read. A
+            later page reads at the first page's head.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -517,7 +490,7 @@ class FilesClient:
             base_url="https://yourhost.com/path/to/api",
         )
         client.files.grep(
-            namespace_id="namespace_id",
+            namespace_id="demo",
             pattern="pattern",
             inode_id="ino_000000r0000013kje0d47gc8kw",
         )
@@ -533,7 +506,6 @@ class FilesClient:
             limit=limit,
             cursor=cursor,
             consistency=consistency,
-            max_staleness_ms=max_staleness_ms,
             request_options=request_options,
         )
         return _response.data
@@ -556,13 +528,12 @@ class AsyncFilesClient:
 
     async def content(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         path: str,
         revision_no: typing.Optional[RevisionNo] = None,
         snapshot_id: typing.Optional[SnapshotId] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         range: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.AsyncIterator[bytes]:
@@ -571,7 +542,7 @@ class AsyncFilesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         path : str
@@ -583,15 +554,11 @@ class AsyncFilesClient:
         snapshot_id : typing.Optional[SnapshotId]
             The snapshot whose captured file revision to read.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         range : typing.Optional[str]
             One byte range of the file to read instead of the whole file, as `bytes=start-end`, where `end` is the offset of the last byte, or as `bytes=start-`. An `end` past the last byte reads to the end of the file. Any other value, including a suffix range or several ranges, returns 400 `invalid_request`.
@@ -634,7 +601,6 @@ class AsyncFilesClient:
             revision_no=revision_no,
             snapshot_id=snapshot_id,
             consistency=consistency,
-            max_staleness_ms=max_staleness_ms,
             range=range,
             request_options=request_options,
         ) as r:
@@ -643,11 +609,10 @@ class AsyncFilesClient:
 
     async def create_download(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         path: AbsolutePath,
-        consistency: typing.Optional[ReadConsistency] = OMIT,
-        max_staleness_ms: typing.Optional[int] = OMIT,
+        consistency: typing.Optional[Consistency] = OMIT,
         revision_no: typing.Optional[RevisionNo] = OMIT,
         snapshot_id: typing.Optional[SnapshotId] = OMIT,
         start_offset: typing.Optional[int] = OMIT,
@@ -658,21 +623,17 @@ class AsyncFilesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         path : AbsolutePath
             The absolute path of the file to read.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency` set to `eventual`, how old the server's last confirmation of the head can
-            be, in milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         revision_no : typing.Optional[RevisionNo]
             The revision to read. Omit it to read the path's current revision. It can't be combined with
@@ -713,7 +674,7 @@ class AsyncFilesClient:
 
         async def main() -> None:
             await client.files.create_download(
-                namespace_id="namespace_id",
+                namespace_id="demo",
                 path="/docs/report.txt",
             )
 
@@ -724,7 +685,6 @@ class AsyncFilesClient:
             namespace_id,
             path=path,
             consistency=consistency,
-            max_staleness_ms=max_staleness_ms,
             revision_no=revision_no,
             snapshot_id=snapshot_id,
             start_offset=start_offset,
@@ -734,7 +694,7 @@ class AsyncFilesClient:
 
     async def list(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         path: str,
         limit: typing.Optional[int] = None,
@@ -742,8 +702,7 @@ class AsyncFilesClient:
         include_attributes: typing.Optional[bool] = None,
         recursive: typing.Optional[bool] = None,
         snapshot_id: typing.Optional[SnapshotId] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> ListPathEntriesResponse:
         """
@@ -751,7 +710,7 @@ class AsyncFilesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         path : str
@@ -775,15 +734,11 @@ class AsyncFilesClient:
         snapshot_id : typing.Optional[SnapshotId]
             The snapshot whose captured directory state to read.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -810,7 +765,7 @@ class AsyncFilesClient:
 
         async def main() -> None:
             await client.files.list(
-                namespace_id="namespace_id",
+                namespace_id="demo",
                 path="path",
                 snapshot_id="snp_0000000000000tfy68ekkbj6bx",
             )
@@ -827,20 +782,18 @@ class AsyncFilesClient:
             recursive=recursive,
             snapshot_id=snapshot_id,
             consistency=consistency,
-            max_staleness_ms=max_staleness_ms,
             request_options=request_options,
         )
         return _response.data
 
     async def retrieve(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         path: str,
         include_attributes: typing.Optional[bool] = None,
         snapshot_id: typing.Optional[SnapshotId] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> PathEntry:
         """
@@ -848,7 +801,7 @@ class AsyncFilesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         path : str
@@ -861,15 +814,11 @@ class AsyncFilesClient:
         snapshot_id : typing.Optional[SnapshotId]
             The snapshot whose captured path state to read.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -896,7 +845,7 @@ class AsyncFilesClient:
 
         async def main() -> None:
             await client.files.retrieve(
-                namespace_id="namespace_id",
+                namespace_id="demo",
                 path="path",
                 snapshot_id="snp_0000000000000tfy68ekkbj6bx",
             )
@@ -910,20 +859,19 @@ class AsyncFilesClient:
             include_attributes=include_attributes,
             snapshot_id=snapshot_id,
             consistency=consistency,
-            max_staleness_ms=max_staleness_ms,
             request_options=request_options,
         )
         return _response.data
 
     async def list_revisions(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         path: str,
         limit: typing.Optional[int] = None,
         cursor: typing.Optional[str] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        snapshot_id: typing.Optional[SnapshotId] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> ListFileRevisionsResponse:
         """
@@ -931,7 +879,7 @@ class AsyncFilesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         path : str
@@ -943,15 +891,15 @@ class AsyncFilesClient:
         cursor : typing.Optional[str]
             The opaque cursor that the previous page returned.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read.
+        snapshot_id : typing.Optional[SnapshotId]
+            The snapshot whose state to list the file's revisions in. The listing starts at the
+            revision that the snapshot captured.
 
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -978,8 +926,9 @@ class AsyncFilesClient:
 
         async def main() -> None:
             await client.files.list_revisions(
-                namespace_id="namespace_id",
+                namespace_id="demo",
                 path="path",
+                snapshot_id="snp_0000000000000tfy68ekkbj6bx",
             )
 
 
@@ -990,15 +939,15 @@ class AsyncFilesClient:
             path=path,
             limit=limit,
             cursor=cursor,
+            snapshot_id=snapshot_id,
             consistency=consistency,
-            max_staleness_ms=max_staleness_ms,
             request_options=request_options,
         )
         return _response.data
 
     async def grep(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         pattern: str,
         case_insensitive: typing.Optional[bool] = None,
@@ -1008,8 +957,7 @@ class AsyncFilesClient:
         allow_stale: typing.Optional[bool] = None,
         limit: typing.Optional[int] = None,
         cursor: typing.Optional[str] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> GrepResponse:
         """
@@ -1017,7 +965,7 @@ class AsyncFilesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         pattern : str
@@ -1048,15 +996,11 @@ class AsyncFilesClient:
         cursor : typing.Optional[str]
             The opaque cursor that the previous page returned.
 
-        consistency : typing.Optional[ReadConsistency]
+        consistency : typing.Optional[Consistency]
             How recently a first page confirms the namespace head that it reads. `eventual` (the
-            default, unless the server's `consistency` setting is `strong`) reads at the head that the
-            server confirmed last while that confirmation is younger than the maximum staleness, and
-            `strong` confirms the head before the read. A later page reads at the first page's head.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+            default) reads at the head that the server confirmed last while that confirmation is younger
+            than the server's `max_staleness_ms`, and `strong` confirms the head before the read. A
+            later page reads at the first page's head.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1083,7 +1027,7 @@ class AsyncFilesClient:
 
         async def main() -> None:
             await client.files.grep(
-                namespace_id="namespace_id",
+                namespace_id="demo",
                 pattern="pattern",
                 inode_id="ino_000000r0000013kje0d47gc8kw",
             )
@@ -1102,7 +1046,6 @@ class AsyncFilesClient:
             limit=limit,
             cursor=cursor,
             consistency=consistency,
-            max_staleness_ms=max_staleness_ms,
             request_options=request_options,
         )
         return _response.data

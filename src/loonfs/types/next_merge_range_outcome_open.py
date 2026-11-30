@@ -6,11 +6,12 @@ import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from .commit_seq import CommitSeq
 from .merge import Merge
+from .namespace_id import NamespaceId
 
 
 class NextMergeRangeOutcomeOpen(UniversalBaseModel):
     """
-    The floors allow the next merge.
+    The fork can merge again.
     """
 
     fork_point_seq: CommitSeq = pydantic.Field()
@@ -21,9 +22,14 @@ class NextMergeRangeOutcomeOpen(UniversalBaseModel):
 
     merge: typing.Optional[Merge] = pydantic.Field(default=None)
     """
-    The fork's newest merge into the namespace, which the next merge continues. It's
-    absent before the fork's first merge. In a rebase's new fork, it's the fork's newest
+    The fork's newest range in the namespace's merge index, which the next merge
+    continues. It's absent before the fork's first merge. In a rebase's new fork, it's the fork's newest
     replay commit, never a merge that the new fork inherited.
+    """
+
+    namespace_id: NamespaceId = pydantic.Field()
+    """
+    The namespace that the fork merges into (or, for a rebase, the rebase's new fork).
     """
 
     next_after_seq: CommitSeq = pydantic.Field()
@@ -36,6 +42,11 @@ class NextMergeRangeOutcomeOpen(UniversalBaseModel):
     source_head_seq: CommitSeq = pydantic.Field()
     """
     The fork's head sequence when the server read it.
+    """
+
+    source_namespace_id: NamespaceId = pydantic.Field()
+    """
+    The fork whose next merge range was queried.
     """
 
     if IS_PYDANTIC_V2:

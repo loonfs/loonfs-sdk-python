@@ -12,10 +12,10 @@ class RetainedCandidates(UniversalBaseModel):
     counted by reason.
     """
 
-    fences_and_floor_objects: int = pydantic.Field()
+    fences: int = pydantic.Field()
     """
-    The fences and floor objects, which no collection deletes. The collection tells them from
-    data WAL objects by their listed size.
+    The fences, which no collection deletes. The collection tells them from data WAL objects
+    by their listed size.
     """
 
     no_provider_timestamp: int = pydantic.Field()

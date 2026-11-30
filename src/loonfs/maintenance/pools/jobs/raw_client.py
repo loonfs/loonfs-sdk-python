@@ -17,6 +17,7 @@ from ....errors.not_found_error import NotFoundError
 from ....errors.service_unavailable_error import ServiceUnavailableError
 from ....errors.unauthorized_error import UnauthorizedError
 from ....types.error_response import ErrorResponse
+from ....types.pool_id import PoolId
 from ....types.run_pool_maintenance_job_request import RunPoolMaintenanceJobRequest
 from ....types.run_pool_maintenance_job_response import RunPoolMaintenanceJobResponse
 from pydantic import ValidationError
@@ -31,17 +32,17 @@ class RawJobsClient:
 
     def create(
         self,
-        pool_id: str,
+        pool_id: PoolId,
         *,
         request: RunPoolMaintenanceJobRequest,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[RunPoolMaintenanceJobResponse]:
         """
-        Runs one maintenance job for the pool. The body's `kind` selects the job, which is `gc`. The response includes the same `kind` and the job's result. A `gc` job lists the pool's upload sessions and member entries, reads the roots of every member of the pool, and then sweeps the pool's content objects, upload records, and temporary objects to the end. Each listing starts at the beginning, and the job doesn't keep a position to continue from.
+        Runs one maintenance job for the pool. The body's `kind` selects the job, which is `gc`. The response includes the same `kind` and the job's result. A `gc` job lists the pool's upload sessions and member entries, reads the roots of every member of the pool, and then sweeps the pool's content objects and upload records to the end. Each listing starts at the beginning, and the job doesn't keep a position to continue from.
 
         Parameters
         ----------
-        pool_id : str
+        pool_id : PoolId
             The pool ID.
 
         request : RunPoolMaintenanceJobRequest
@@ -150,17 +151,17 @@ class AsyncRawJobsClient:
 
     async def create(
         self,
-        pool_id: str,
+        pool_id: PoolId,
         *,
         request: RunPoolMaintenanceJobRequest,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[RunPoolMaintenanceJobResponse]:
         """
-        Runs one maintenance job for the pool. The body's `kind` selects the job, which is `gc`. The response includes the same `kind` and the job's result. A `gc` job lists the pool's upload sessions and member entries, reads the roots of every member of the pool, and then sweeps the pool's content objects, upload records, and temporary objects to the end. Each listing starts at the beginning, and the job doesn't keep a position to continue from.
+        Runs one maintenance job for the pool. The body's `kind` selects the job, which is `gc`. The response includes the same `kind` and the job's result. A `gc` job lists the pool's upload sessions and member entries, reads the roots of every member of the pool, and then sweeps the pool's content objects and upload records to the end. Each listing starts at the beginning, and the job doesn't keep a position to continue from.
 
         Parameters
         ----------
-        pool_id : str
+        pool_id : PoolId
             The pool ID.
 
         request : RunPoolMaintenanceJobRequest

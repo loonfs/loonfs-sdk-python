@@ -14,6 +14,7 @@ from ..core.request_options import RequestOptions
 from ..errors.bad_request_error import BadRequestError
 from ..errors.conflict_error import ConflictError
 from ..errors.content_too_large_error import ContentTooLargeError
+from ..errors.forbidden_error import ForbiddenError
 from ..errors.gone_error import GoneError
 from ..errors.internal_server_error import InternalServerError
 from ..errors.not_found_error import NotFoundError
@@ -22,13 +23,14 @@ from ..errors.range_not_satisfiable_error import RangeNotSatisfiableError
 from ..errors.service_unavailable_error import ServiceUnavailableError
 from ..errors.unauthorized_error import UnauthorizedError
 from ..types.absolute_path import AbsolutePath
+from ..types.consistency import Consistency
 from ..types.create_download_response import CreateDownloadResponse
 from ..types.error_response import ErrorResponse
 from ..types.grep_response import GrepResponse
 from ..types.list_file_revisions_response import ListFileRevisionsResponse
 from ..types.list_path_entries_response import ListPathEntriesResponse
+from ..types.namespace_id import NamespaceId
 from ..types.path_entry import PathEntry
-from ..types.read_consistency import ReadConsistency
 from ..types.revision_no import RevisionNo
 from ..types.snapshot_id import SnapshotId
 from pydantic import ValidationError
@@ -44,13 +46,12 @@ class RawFilesClient:
     @contextlib.contextmanager
     def content(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         path: str,
         revision_no: typing.Optional[RevisionNo] = None,
         snapshot_id: typing.Optional[SnapshotId] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         range: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.Iterator[HttpResponse[typing.Iterator[bytes]]]:
@@ -59,7 +60,7 @@ class RawFilesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         path : str
@@ -71,15 +72,11 @@ class RawFilesClient:
         snapshot_id : typing.Optional[SnapshotId]
             The snapshot whose captured file revision to read.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         range : typing.Optional[str]
             One byte range of the file to read instead of the whole file, as `bytes=start-end`, where `end` is the offset of the last byte, or as `bytes=start-`. An `end` past the last byte reads to the end of the file. Any other value, including a suffix range or several ranges, returns 400 `invalid_request`.
@@ -100,7 +97,6 @@ class RawFilesClient:
                 "revision_no": revision_no,
                 "snapshot_id": snapshot_id,
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             headers={
                 "Range": str(range) if range is not None else None,
@@ -138,8 +134,30 @@ class RawFilesClient:
                                 ),
                             ),
                         )
+                    if _response.status_code == 403:
+                        raise ForbiddenError(
+                            headers=dict(_response.headers),
+                            body=typing.cast(
+                                ErrorResponse,
+                                parse_obj_as(
+                                    type_=ErrorResponse,  # type: ignore
+                                    object_=_response.json(),
+                                ),
+                            ),
+                        )
                     if _response.status_code == 404:
                         raise NotFoundError(
+                            headers=dict(_response.headers),
+                            body=typing.cast(
+                                ErrorResponse,
+                                parse_obj_as(
+                                    type_=ErrorResponse,  # type: ignore
+                                    object_=_response.json(),
+                                ),
+                            ),
+                        )
+                    if _response.status_code == 409:
+                        raise ConflictError(
                             headers=dict(_response.headers),
                             body=typing.cast(
                                 ErrorResponse,
@@ -211,11 +229,10 @@ class RawFilesClient:
 
     def create_download(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         path: AbsolutePath,
-        consistency: typing.Optional[ReadConsistency] = OMIT,
-        max_staleness_ms: typing.Optional[int] = OMIT,
+        consistency: typing.Optional[Consistency] = OMIT,
         revision_no: typing.Optional[RevisionNo] = OMIT,
         snapshot_id: typing.Optional[SnapshotId] = OMIT,
         start_offset: typing.Optional[int] = OMIT,
@@ -226,21 +243,17 @@ class RawFilesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         path : AbsolutePath
             The absolute path of the file to read.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency` set to `eventual`, how old the server's last confirmation of the head can
-            be, in milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         revision_no : typing.Optional[RevisionNo]
             The revision to read. Omit it to read the path's current revision. It can't be combined with
@@ -269,7 +282,6 @@ class RawFilesClient:
             method="POST",
             json={
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
                 "path": path,
                 "revision_no": revision_no,
                 "snapshot_id": snapshot_id,
@@ -313,8 +325,30 @@ class RawFilesClient:
                         ),
                     ),
                 )
+            if _response.status_code == 403:
+                raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             if _response.status_code == 404:
                 raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -379,7 +413,7 @@ class RawFilesClient:
 
     def list(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         path: str,
         limit: typing.Optional[int] = None,
@@ -387,8 +421,7 @@ class RawFilesClient:
         include_attributes: typing.Optional[bool] = None,
         recursive: typing.Optional[bool] = None,
         snapshot_id: typing.Optional[SnapshotId] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[ListPathEntriesResponse]:
         """
@@ -396,7 +429,7 @@ class RawFilesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         path : str
@@ -420,15 +453,11 @@ class RawFilesClient:
         snapshot_id : typing.Optional[SnapshotId]
             The snapshot whose captured directory state to read.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -449,7 +478,6 @@ class RawFilesClient:
                 "recursive": recursive,
                 "snapshot_id": snapshot_id,
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             request_options=request_options,
         )
@@ -485,8 +513,30 @@ class RawFilesClient:
                         ),
                     ),
                 )
+            if _response.status_code == 403:
+                raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             if _response.status_code == 404:
                 raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -529,13 +579,12 @@ class RawFilesClient:
 
     def retrieve(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         path: str,
         include_attributes: typing.Optional[bool] = None,
         snapshot_id: typing.Optional[SnapshotId] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[PathEntry]:
         """
@@ -543,7 +592,7 @@ class RawFilesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         path : str
@@ -556,15 +605,11 @@ class RawFilesClient:
         snapshot_id : typing.Optional[SnapshotId]
             The snapshot whose captured path state to read.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -582,7 +627,6 @@ class RawFilesClient:
                 "include_attributes": include_attributes,
                 "snapshot_id": snapshot_id,
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             request_options=request_options,
         )
@@ -618,8 +662,30 @@ class RawFilesClient:
                         ),
                     ),
                 )
+            if _response.status_code == 403:
+                raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             if _response.status_code == 404:
                 raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -662,13 +728,13 @@ class RawFilesClient:
 
     def list_revisions(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         path: str,
         limit: typing.Optional[int] = None,
         cursor: typing.Optional[str] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        snapshot_id: typing.Optional[SnapshotId] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[ListFileRevisionsResponse]:
         """
@@ -676,7 +742,7 @@ class RawFilesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         path : str
@@ -688,15 +754,15 @@ class RawFilesClient:
         cursor : typing.Optional[str]
             The opaque cursor that the previous page returned.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read.
+        snapshot_id : typing.Optional[SnapshotId]
+            The snapshot whose state to list the file's revisions in. The listing starts at the
+            revision that the snapshot captured.
 
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -713,8 +779,8 @@ class RawFilesClient:
                 "path": path,
                 "limit": limit,
                 "cursor": cursor,
+                "snapshot_id": snapshot_id,
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             request_options=request_options,
         )
@@ -750,8 +816,30 @@ class RawFilesClient:
                         ),
                     ),
                 )
+            if _response.status_code == 403:
+                raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             if _response.status_code == 404:
                 raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -794,7 +882,7 @@ class RawFilesClient:
 
     def grep(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         pattern: str,
         case_insensitive: typing.Optional[bool] = None,
@@ -804,8 +892,7 @@ class RawFilesClient:
         allow_stale: typing.Optional[bool] = None,
         limit: typing.Optional[int] = None,
         cursor: typing.Optional[str] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[GrepResponse]:
         """
@@ -813,7 +900,7 @@ class RawFilesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         pattern : str
@@ -844,15 +931,11 @@ class RawFilesClient:
         cursor : typing.Optional[str]
             The opaque cursor that the previous page returned.
 
-        consistency : typing.Optional[ReadConsistency]
+        consistency : typing.Optional[Consistency]
             How recently a first page confirms the namespace head that it reads. `eventual` (the
-            default, unless the server's `consistency` setting is `strong`) reads at the head that the
-            server confirmed last while that confirmation is younger than the maximum staleness, and
-            `strong` confirms the head before the read. A later page reads at the first page's head.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+            default) reads at the head that the server confirmed last while that confirmation is younger
+            than the server's `max_staleness_ms`, and `strong` confirms the head before the read. A
+            later page reads at the first page's head.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -875,7 +958,6 @@ class RawFilesClient:
                 "limit": limit,
                 "cursor": cursor,
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             request_options=request_options,
         )
@@ -902,6 +984,17 @@ class RawFilesClient:
                 )
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -994,13 +1087,12 @@ class AsyncRawFilesClient:
     @contextlib.asynccontextmanager
     async def content(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         path: str,
         revision_no: typing.Optional[RevisionNo] = None,
         snapshot_id: typing.Optional[SnapshotId] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         range: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> typing.AsyncIterator[AsyncHttpResponse[typing.AsyncIterator[bytes]]]:
@@ -1009,7 +1101,7 @@ class AsyncRawFilesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         path : str
@@ -1021,15 +1113,11 @@ class AsyncRawFilesClient:
         snapshot_id : typing.Optional[SnapshotId]
             The snapshot whose captured file revision to read.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         range : typing.Optional[str]
             One byte range of the file to read instead of the whole file, as `bytes=start-end`, where `end` is the offset of the last byte, or as `bytes=start-`. An `end` past the last byte reads to the end of the file. Any other value, including a suffix range or several ranges, returns 400 `invalid_request`.
@@ -1050,7 +1138,6 @@ class AsyncRawFilesClient:
                 "revision_no": revision_no,
                 "snapshot_id": snapshot_id,
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             headers={
                 "Range": str(range) if range is not None else None,
@@ -1089,8 +1176,30 @@ class AsyncRawFilesClient:
                                 ),
                             ),
                         )
+                    if _response.status_code == 403:
+                        raise ForbiddenError(
+                            headers=dict(_response.headers),
+                            body=typing.cast(
+                                ErrorResponse,
+                                parse_obj_as(
+                                    type_=ErrorResponse,  # type: ignore
+                                    object_=_response.json(),
+                                ),
+                            ),
+                        )
                     if _response.status_code == 404:
                         raise NotFoundError(
+                            headers=dict(_response.headers),
+                            body=typing.cast(
+                                ErrorResponse,
+                                parse_obj_as(
+                                    type_=ErrorResponse,  # type: ignore
+                                    object_=_response.json(),
+                                ),
+                            ),
+                        )
+                    if _response.status_code == 409:
+                        raise ConflictError(
                             headers=dict(_response.headers),
                             body=typing.cast(
                                 ErrorResponse,
@@ -1162,11 +1271,10 @@ class AsyncRawFilesClient:
 
     async def create_download(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         path: AbsolutePath,
-        consistency: typing.Optional[ReadConsistency] = OMIT,
-        max_staleness_ms: typing.Optional[int] = OMIT,
+        consistency: typing.Optional[Consistency] = OMIT,
         revision_no: typing.Optional[RevisionNo] = OMIT,
         snapshot_id: typing.Optional[SnapshotId] = OMIT,
         start_offset: typing.Optional[int] = OMIT,
@@ -1177,21 +1285,17 @@ class AsyncRawFilesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         path : AbsolutePath
             The absolute path of the file to read.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency` set to `eventual`, how old the server's last confirmation of the head can
-            be, in milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         revision_no : typing.Optional[RevisionNo]
             The revision to read. Omit it to read the path's current revision. It can't be combined with
@@ -1220,7 +1324,6 @@ class AsyncRawFilesClient:
             method="POST",
             json={
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
                 "path": path,
                 "revision_no": revision_no,
                 "snapshot_id": snapshot_id,
@@ -1264,8 +1367,30 @@ class AsyncRawFilesClient:
                         ),
                     ),
                 )
+            if _response.status_code == 403:
+                raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             if _response.status_code == 404:
                 raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -1330,7 +1455,7 @@ class AsyncRawFilesClient:
 
     async def list(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         path: str,
         limit: typing.Optional[int] = None,
@@ -1338,8 +1463,7 @@ class AsyncRawFilesClient:
         include_attributes: typing.Optional[bool] = None,
         recursive: typing.Optional[bool] = None,
         snapshot_id: typing.Optional[SnapshotId] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[ListPathEntriesResponse]:
         """
@@ -1347,7 +1471,7 @@ class AsyncRawFilesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         path : str
@@ -1371,15 +1495,11 @@ class AsyncRawFilesClient:
         snapshot_id : typing.Optional[SnapshotId]
             The snapshot whose captured directory state to read.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1400,7 +1520,6 @@ class AsyncRawFilesClient:
                 "recursive": recursive,
                 "snapshot_id": snapshot_id,
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             request_options=request_options,
         )
@@ -1436,8 +1555,30 @@ class AsyncRawFilesClient:
                         ),
                     ),
                 )
+            if _response.status_code == 403:
+                raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             if _response.status_code == 404:
                 raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -1480,13 +1621,12 @@ class AsyncRawFilesClient:
 
     async def retrieve(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         path: str,
         include_attributes: typing.Optional[bool] = None,
         snapshot_id: typing.Optional[SnapshotId] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[PathEntry]:
         """
@@ -1494,7 +1634,7 @@ class AsyncRawFilesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         path : str
@@ -1507,15 +1647,11 @@ class AsyncRawFilesClient:
         snapshot_id : typing.Optional[SnapshotId]
             The snapshot whose captured path state to read.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read. It can't be combined with `snapshot_id`.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1533,7 +1669,6 @@ class AsyncRawFilesClient:
                 "include_attributes": include_attributes,
                 "snapshot_id": snapshot_id,
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             request_options=request_options,
         )
@@ -1569,8 +1704,30 @@ class AsyncRawFilesClient:
                         ),
                     ),
                 )
+            if _response.status_code == 403:
+                raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             if _response.status_code == 404:
                 raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -1613,13 +1770,13 @@ class AsyncRawFilesClient:
 
     async def list_revisions(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         path: str,
         limit: typing.Optional[int] = None,
         cursor: typing.Optional[str] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        snapshot_id: typing.Optional[SnapshotId] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[ListFileRevisionsResponse]:
         """
@@ -1627,7 +1784,7 @@ class AsyncRawFilesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         path : str
@@ -1639,15 +1796,15 @@ class AsyncRawFilesClient:
         cursor : typing.Optional[str]
             The opaque cursor that the previous page returned.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read.
+        snapshot_id : typing.Optional[SnapshotId]
+            The snapshot whose state to list the file's revisions in. The listing starts at the
+            revision that the snapshot captured.
 
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+            with `snapshot_id`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1664,8 +1821,8 @@ class AsyncRawFilesClient:
                 "path": path,
                 "limit": limit,
                 "cursor": cursor,
+                "snapshot_id": snapshot_id,
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             request_options=request_options,
         )
@@ -1701,8 +1858,30 @@ class AsyncRawFilesClient:
                         ),
                     ),
                 )
+            if _response.status_code == 403:
+                raise ForbiddenError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
             if _response.status_code == 404:
                 raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 409:
+                raise ConflictError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -1745,7 +1924,7 @@ class AsyncRawFilesClient:
 
     async def grep(
         self,
-        namespace_id: str,
+        namespace_id: NamespaceId,
         *,
         pattern: str,
         case_insensitive: typing.Optional[bool] = None,
@@ -1755,8 +1934,7 @@ class AsyncRawFilesClient:
         allow_stale: typing.Optional[bool] = None,
         limit: typing.Optional[int] = None,
         cursor: typing.Optional[str] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[GrepResponse]:
         """
@@ -1764,7 +1942,7 @@ class AsyncRawFilesClient:
 
         Parameters
         ----------
-        namespace_id : str
+        namespace_id : NamespaceId
             The namespace ID.
 
         pattern : str
@@ -1795,15 +1973,11 @@ class AsyncRawFilesClient:
         cursor : typing.Optional[str]
             The opaque cursor that the previous page returned.
 
-        consistency : typing.Optional[ReadConsistency]
+        consistency : typing.Optional[Consistency]
             How recently a first page confirms the namespace head that it reads. `eventual` (the
-            default, unless the server's `consistency` setting is `strong`) reads at the head that the
-            server confirmed last while that confirmation is younger than the maximum staleness, and
-            `strong` confirms the head before the read. A later page reads at the first page's head.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+            default) reads at the head that the server confirmed last while that confirmation is younger
+            than the server's `max_staleness_ms`, and `strong` confirms the head before the read. A
+            later page reads at the first page's head.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1826,7 +2000,6 @@ class AsyncRawFilesClient:
                 "limit": limit,
                 "cursor": cursor,
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             request_options=request_options,
         )
@@ -1853,6 +2026,17 @@ class AsyncRawFilesClient:
                 )
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorResponse,
+                        parse_obj_as(
+                            type_=ErrorResponse,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 403:
+                raise ForbiddenError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
