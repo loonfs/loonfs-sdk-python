@@ -7,12 +7,12 @@ from ..core.request_options import RequestOptions
 from ..types.commit import Commit
 from ..types.commit_id import CommitId
 from ..types.commit_seq import CommitSeq
+from ..types.consistency import Consistency
 from ..types.delete_namespace_response import DeleteNamespaceResponse
 from ..types.list_namespaces_response import ListNamespacesResponse
 from ..types.namespace_id import NamespaceId
 from ..types.namespace_metadata import NamespaceMetadata
 from ..types.next_merge_range_response import NextMergeRangeResponse
-from ..types.read_consistency import ReadConsistency
 from ..types.replay_fork_response import ReplayForkResponse
 from ..types.snapshot_id import SnapshotId
 from .raw_client import AsyncRawNamespacesClient, RawNamespacesClient
@@ -96,8 +96,8 @@ class NamespacesClient:
 
         retention_window_ms : typing.Optional[int]
             The namespace's retention window, in milliseconds, which must be at least the grace window
-            (86400000, which is 24 hours). The reference server's maintenance sweep uses this window
-            for the namespace. Without this field, the namespace's window is the server's default
+            (86400000, which is 24 hours). An advance of the floor under the namespace's window, such
+            as the reference server's maintenance round sends, uses this window. Without this field, the namespace's window is the server's default
             window, if the server has one, which the capability document reports as
             `namespace.default_retention_window_ms`. A `retention_window` maintenance job can change
             or clear the window later.
@@ -132,8 +132,7 @@ class NamespacesClient:
         self,
         namespace_id: NamespaceId,
         *,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> NamespaceMetadata:
         """
@@ -144,15 +143,10 @@ class NamespacesClient:
         namespace_id : NamespaceId
             The namespace ID.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -177,9 +171,7 @@ class NamespacesClient:
             namespace_id="demo",
         )
         """
-        _response = self._raw_client.retrieve(
-            namespace_id, consistency=consistency, max_staleness_ms=max_staleness_ms, request_options=request_options
-        )
+        _response = self._raw_client.retrieve(namespace_id, consistency=consistency, request_options=request_options)
         return _response.data
 
     def delete(
@@ -284,8 +276,7 @@ class NamespacesClient:
         namespace_id: NamespaceId,
         *,
         source_namespace_id: NamespaceId,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> NextMergeRangeResponse:
         """
@@ -300,15 +291,11 @@ class NamespacesClient:
             The fork whose next merge into the namespace the query reads. It has to be a fork of the
             namespace, or the fork that a rebase replays into the namespace.
 
-        consistency : typing.Optional[ReadConsistency]
+        consistency : typing.Optional[Consistency]
             How recently the read confirms the heads of the namespace and the fork. `eventual` (the
-            default, unless the server's `consistency` setting is `strong`) reads at the heads that the
-            server confirmed last while those confirmations are younger than the maximum staleness, and
-            `strong` confirms both heads before the read.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of a head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+            default) reads at the heads that the server confirmed last while those confirmations are
+            younger than the server's `max_staleness_ms`, and `strong` confirms both heads before the
+            read.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -338,7 +325,6 @@ class NamespacesClient:
             namespace_id,
             source_namespace_id=source_namespace_id,
             consistency=consistency,
-            max_staleness_ms=max_staleness_ms,
             request_options=request_options,
         )
         return _response.data
@@ -617,8 +603,8 @@ class AsyncNamespacesClient:
 
         retention_window_ms : typing.Optional[int]
             The namespace's retention window, in milliseconds, which must be at least the grace window
-            (86400000, which is 24 hours). The reference server's maintenance sweep uses this window
-            for the namespace. Without this field, the namespace's window is the server's default
+            (86400000, which is 24 hours). An advance of the floor under the namespace's window, such
+            as the reference server's maintenance round sends, uses this window. Without this field, the namespace's window is the server's default
             window, if the server has one, which the capability document reports as
             `namespace.default_retention_window_ms`. A `retention_window` maintenance job can change
             or clear the window later.
@@ -661,8 +647,7 @@ class AsyncNamespacesClient:
         self,
         namespace_id: NamespaceId,
         *,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> NamespaceMetadata:
         """
@@ -673,15 +658,10 @@ class AsyncNamespacesClient:
         namespace_id : NamespaceId
             The namespace ID.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -715,7 +695,7 @@ class AsyncNamespacesClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.retrieve(
-            namespace_id, consistency=consistency, max_staleness_ms=max_staleness_ms, request_options=request_options
+            namespace_id, consistency=consistency, request_options=request_options
         )
         return _response.data
 
@@ -837,8 +817,7 @@ class AsyncNamespacesClient:
         namespace_id: NamespaceId,
         *,
         source_namespace_id: NamespaceId,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> NextMergeRangeResponse:
         """
@@ -853,15 +832,11 @@ class AsyncNamespacesClient:
             The fork whose next merge into the namespace the query reads. It has to be a fork of the
             namespace, or the fork that a rebase replays into the namespace.
 
-        consistency : typing.Optional[ReadConsistency]
+        consistency : typing.Optional[Consistency]
             How recently the read confirms the heads of the namespace and the fork. `eventual` (the
-            default, unless the server's `consistency` setting is `strong`) reads at the heads that the
-            server confirmed last while those confirmations are younger than the maximum staleness, and
-            `strong` confirms both heads before the read.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of a head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+            default) reads at the heads that the server confirmed last while those confirmations are
+            younger than the server's `max_staleness_ms`, and `strong` confirms both heads before the
+            read.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -899,7 +874,6 @@ class AsyncNamespacesClient:
             namespace_id,
             source_namespace_id=source_namespace_id,
             consistency=consistency,
-            max_staleness_ms=max_staleness_ms,
             request_options=request_options,
         )
         return _response.data

@@ -28,8 +28,8 @@ class ErrorDetails(UniversalBaseModel):
 
     active_acquired_at_ms: typing.Optional[int] = pydantic.Field(default=None)
     """
-    The time the current writer acquired its epoch, in Unix milliseconds. It's present when the
-    current manifest records a writer.
+    The time the current writer acquired its epoch, in Unix milliseconds. It's present in every
+    `writer_fenced` error.
     """
 
     active_writer_epoch: typing.Optional[WriterEpoch] = pydantic.Field(default=None)
@@ -39,7 +39,7 @@ class ErrorDetails(UniversalBaseModel):
 
     active_writer_id: typing.Optional[WriterId] = pydantic.Field(default=None)
     """
-    The writer of the current epoch. It's present when the current manifest records a writer.
+    The writer of the current epoch. It's present in every `writer_fenced` error.
     """
 
     actual_access_revision_no: typing.Optional[AccessRevisionNo] = pydantic.Field(default=None)

@@ -6,14 +6,16 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
-    from . import diagnostics, grep_index, jobs, pools, snapshots, store
+    from . import diagnostics, due, grep_index, jobs, pools, snapshots, store, writer_session
 _dynamic_imports: typing.Dict[str, str] = {
     "diagnostics": ".diagnostics",
+    "due": ".due",
     "grep_index": ".grep_index",
     "jobs": ".jobs",
     "pools": ".pools",
     "snapshots": ".snapshots",
     "store": ".store",
+    "writer_session": ".writer_session",
 }
 
 
@@ -38,4 +40,4 @@ def __dir__():
     return sorted(lazy_attrs)
 
 
-__all__ = ["diagnostics", "grep_index", "jobs", "pools", "snapshots", "store"]
+__all__ = ["diagnostics", "due", "grep_index", "jobs", "pools", "snapshots", "store", "writer_session"]

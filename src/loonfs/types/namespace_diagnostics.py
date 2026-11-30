@@ -63,6 +63,12 @@ class NamespaceDiagnostics(UniversalBaseModel):
     The number of visible WAL objects after the current manifest.
     """
 
+    wal_tail_oldest_commit_at_ms: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    The time of the oldest visible commit after the current manifest, in Unix milliseconds. Absent
+    when that tail has no commit, such as a tail of fences alone.
+    """
+
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
     else:

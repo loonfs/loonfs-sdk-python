@@ -8,8 +8,8 @@ from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 
 class RunPoolMaintenanceJobRequestGc(UniversalBaseModel):
     """
-    A garbage collection job for the pool's aged, unreferenced content objects, upload records,
-    and temporary objects.
+    A garbage collection job for the pool's aged, unreferenced content objects and upload
+    records.
     """
 
     if IS_PYDANTIC_V2:

@@ -11,7 +11,7 @@ from .namespace_id import NamespaceId
 
 class NextMergeRangeOutcomeOpen(UniversalBaseModel):
     """
-    The floors allow the next merge.
+    The fork can merge again.
     """
 
     fork_point_seq: CommitSeq = pydantic.Field()
@@ -22,8 +22,8 @@ class NextMergeRangeOutcomeOpen(UniversalBaseModel):
 
     merge: typing.Optional[Merge] = pydantic.Field(default=None)
     """
-    The fork's newest merge into the namespace, which the next merge continues. It's
-    absent before the fork's first merge. In a rebase's new fork, it's the fork's newest
+    The fork's newest range in the namespace's merge index, which the next merge
+    continues. It's absent before the fork's first merge. In a rebase's new fork, it's the fork's newest
     replay commit, never a merge that the new fork inherited.
     """
 

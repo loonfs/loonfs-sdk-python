@@ -12,6 +12,29 @@ from .merge import Merge
 from .namespace_id import NamespaceId
 
 
+class NextMergeRangeResponse_Covered(UniversalBaseModel):
+    """
+    Where a fork's next merge into a namespace starts.
+    """
+
+    outcome: typing.Literal["covered"] = "covered"
+    covered_by_namespace_id: NamespaceId
+    fork_point_seq: CommitSeq
+    merge: Merge
+    namespace_id: NamespaceId
+    source_head_seq: CommitSeq
+    source_namespace_id: NamespaceId
+
+    if IS_PYDANTIC_V2:
+        model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
+    else:
+
+        class Config:
+            frozen = True
+            smart_union = True
+            extra = pydantic.Extra.allow
+
+
 class NextMergeRangeResponse_ForkPointBelowFloor(UniversalBaseModel):
     """
     Where a fork's next merge into a namespace starts.
@@ -83,6 +106,7 @@ class NextMergeRangeResponse_RangeStartBelowFloor(UniversalBaseModel):
 
 NextMergeRangeResponse = typing_extensions.Annotated[
     typing.Union[
+        NextMergeRangeResponse_Covered,
         NextMergeRangeResponse_ForkPointBelowFloor,
         NextMergeRangeResponse_Open,
         NextMergeRangeResponse_RangeStartBelowFloor,

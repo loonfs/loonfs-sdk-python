@@ -4,9 +4,9 @@ import typing
 
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ..core.request_options import RequestOptions
+from ..types.consistency import Consistency
 from ..types.list_trash_response import ListTrashResponse
 from ..types.namespace_id import NamespaceId
-from ..types.read_consistency import ReadConsistency
 from .raw_client import AsyncRawTrashClient, RawTrashClient
 
 
@@ -31,8 +31,7 @@ class TrashClient:
         *,
         limit: typing.Optional[int] = None,
         cursor: typing.Optional[str] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> ListTrashResponse:
         """
@@ -49,15 +48,10 @@ class TrashClient:
         cursor : typing.Optional[str]
             The opaque cursor that the previous page returned.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -83,12 +77,7 @@ class TrashClient:
         )
         """
         _response = self._raw_client.list(
-            namespace_id,
-            limit=limit,
-            cursor=cursor,
-            consistency=consistency,
-            max_staleness_ms=max_staleness_ms,
-            request_options=request_options,
+            namespace_id, limit=limit, cursor=cursor, consistency=consistency, request_options=request_options
         )
         return _response.data
 
@@ -114,8 +103,7 @@ class AsyncTrashClient:
         *,
         limit: typing.Optional[int] = None,
         cursor: typing.Optional[str] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> ListTrashResponse:
         """
@@ -132,15 +120,10 @@ class AsyncTrashClient:
         cursor : typing.Optional[str]
             The opaque cursor that the previous page returned.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -174,11 +157,6 @@ class AsyncTrashClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.list(
-            namespace_id,
-            limit=limit,
-            cursor=cursor,
-            consistency=consistency,
-            max_staleness_ms=max_staleness_ms,
-            request_options=request_options,
+            namespace_id, limit=limit, cursor=cursor, consistency=consistency, request_options=request_options
         )
         return _response.data

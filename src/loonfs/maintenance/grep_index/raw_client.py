@@ -11,7 +11,6 @@ from ...core.parse_error import ParsingError
 from ...core.pydantic_utilities import parse_obj_as
 from ...core.request_options import RequestOptions
 from ...errors.bad_request_error import BadRequestError
-from ...errors.conflict_error import ConflictError
 from ...errors.gone_error import GoneError
 from ...errors.internal_server_error import InternalServerError
 from ...errors.not_found_error import NotFoundError
@@ -152,7 +151,7 @@ class RawGrepIndexClient:
         self, namespace_id: NamespaceId, *, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[GrepIndex]:
         """
-        Disables the namespace's grep index by publishing a namespace manifest whose grep entry lists no segments. Index maintenance stops when a step reads the disabled entry, and garbage collection reclaims the segments later. Repeating the request has the same result. If the grep entry is corrupt, the request replaces it with a disabled entry, so the index can be enabled again. If the entry has another version of the grep format, the request returns `index_corrupt` and leaves the entry unchanged. A deployment that doesn't maintain the grep index returns `not_supported`.
+        Disables the namespace's grep index by publishing a namespace manifest whose grep entry lists no segments. The server publishes it as the namespace's writer, so it claims the namespace first when it isn't the writer. Index maintenance stops when a step reads the disabled entry, and garbage collection reclaims the segments later. Repeating the request has the same result. If the grep entry is corrupt, the request replaces it with a disabled entry, so the index can be enabled again. If the entry has another version of the grep format, the request returns `index_corrupt` and leaves the entry unchanged. A deployment that doesn't maintain the grep index returns `not_supported`.
 
         Parameters
         ----------
@@ -206,17 +205,6 @@ class RawGrepIndexClient:
                 )
             if _response.status_code == 404:
                 raise NotFoundError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        ErrorResponse,
-                        parse_obj_as(
-                            type_=ErrorResponse,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            if _response.status_code == 409:
-                raise ConflictError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -283,7 +271,7 @@ class RawGrepIndexClient:
         self, namespace_id: NamespaceId, *, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[GrepIndex]:
         """
-        Enables the namespace's grep index. A deployment that runs maintenance starts the backfill at the next maintenance interval and continues until the index is active. The response reports the index state read after the change. A new enable reports `backfilling`, with the sequence whose files the backfill reads, and an index that was already enabled reports its current status. Repeating the request has the same result. A deployment that doesn't maintain the grep index returns `not_supported`.
+        Enables the namespace's grep index. The server publishes the change as the namespace's writer, so it claims the namespace first when it isn't the writer, and the reference server's writer in another process is fenced. On a server whose writer sessions build (its `writer_builds` setting), the server keeps the namespace's session, starts the backfill at the next maintenance interval, and continues until the index is active. On a server whose writer sessions don't build, the request only records the entry, the due report shows the index work as due, and a builder (a process that builds outside the writer) does the work and sends its result to the server as an `install` job. The response reports the index state read after the change. A new enable reports `backfilling`, with the sequence whose files the backfill reads, and an index that was already enabled reports its current status. Repeating the request has the same result. A deployment that doesn't maintain the grep index returns `not_supported`.
 
         Parameters
         ----------
@@ -337,17 +325,6 @@ class RawGrepIndexClient:
                 )
             if _response.status_code == 404:
                 raise NotFoundError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        ErrorResponse,
-                        parse_obj_as(
-                            type_=ErrorResponse,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            if _response.status_code == 409:
-                raise ConflictError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -539,7 +516,7 @@ class AsyncRawGrepIndexClient:
         self, namespace_id: NamespaceId, *, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[GrepIndex]:
         """
-        Disables the namespace's grep index by publishing a namespace manifest whose grep entry lists no segments. Index maintenance stops when a step reads the disabled entry, and garbage collection reclaims the segments later. Repeating the request has the same result. If the grep entry is corrupt, the request replaces it with a disabled entry, so the index can be enabled again. If the entry has another version of the grep format, the request returns `index_corrupt` and leaves the entry unchanged. A deployment that doesn't maintain the grep index returns `not_supported`.
+        Disables the namespace's grep index by publishing a namespace manifest whose grep entry lists no segments. The server publishes it as the namespace's writer, so it claims the namespace first when it isn't the writer. Index maintenance stops when a step reads the disabled entry, and garbage collection reclaims the segments later. Repeating the request has the same result. If the grep entry is corrupt, the request replaces it with a disabled entry, so the index can be enabled again. If the entry has another version of the grep format, the request returns `index_corrupt` and leaves the entry unchanged. A deployment that doesn't maintain the grep index returns `not_supported`.
 
         Parameters
         ----------
@@ -593,17 +570,6 @@ class AsyncRawGrepIndexClient:
                 )
             if _response.status_code == 404:
                 raise NotFoundError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        ErrorResponse,
-                        parse_obj_as(
-                            type_=ErrorResponse,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            if _response.status_code == 409:
-                raise ConflictError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,
@@ -670,7 +636,7 @@ class AsyncRawGrepIndexClient:
         self, namespace_id: NamespaceId, *, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[GrepIndex]:
         """
-        Enables the namespace's grep index. A deployment that runs maintenance starts the backfill at the next maintenance interval and continues until the index is active. The response reports the index state read after the change. A new enable reports `backfilling`, with the sequence whose files the backfill reads, and an index that was already enabled reports its current status. Repeating the request has the same result. A deployment that doesn't maintain the grep index returns `not_supported`.
+        Enables the namespace's grep index. The server publishes the change as the namespace's writer, so it claims the namespace first when it isn't the writer, and the reference server's writer in another process is fenced. On a server whose writer sessions build (its `writer_builds` setting), the server keeps the namespace's session, starts the backfill at the next maintenance interval, and continues until the index is active. On a server whose writer sessions don't build, the request only records the entry, the due report shows the index work as due, and a builder (a process that builds outside the writer) does the work and sends its result to the server as an `install` job. The response reports the index state read after the change. A new enable reports `backfilling`, with the sequence whose files the backfill reads, and an index that was already enabled reports its current status. Repeating the request has the same result. A deployment that doesn't maintain the grep index returns `not_supported`.
 
         Parameters
         ----------
@@ -724,17 +690,6 @@ class AsyncRawGrepIndexClient:
                 )
             if _response.status_code == 404:
                 raise NotFoundError(
-                    headers=dict(_response.headers),
-                    body=typing.cast(
-                        ErrorResponse,
-                        parse_obj_as(
-                            type_=ErrorResponse,  # type: ignore
-                            object_=_response.json(),
-                        ),
-                    ),
-                )
-            if _response.status_code == 409:
-                raise ConflictError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         ErrorResponse,

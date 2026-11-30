@@ -18,10 +18,10 @@ from ..errors.not_found_error import NotFoundError
 from ..errors.service_unavailable_error import ServiceUnavailableError
 from ..errors.unauthorized_error import UnauthorizedError
 from ..types.commit_seq import CommitSeq
+from ..types.consistency import Consistency
 from ..types.error_response import ErrorResponse
 from ..types.list_diff_response import ListDiffResponse
 from ..types.namespace_id import NamespaceId
-from ..types.read_consistency import ReadConsistency
 from pydantic import ValidationError
 
 
@@ -40,8 +40,7 @@ class RawDiffClient:
         split_commits: typing.Optional[bool] = None,
         event_index: typing.Optional[int] = None,
         limit: typing.Optional[int] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[ListDiffResponse]:
         """
@@ -77,15 +76,10 @@ class RawDiffClient:
         limit : typing.Optional[int]
             The maximum number of commits that the page reads.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -107,7 +101,6 @@ class RawDiffClient:
                 "event_index": event_index,
                 "limit": limit,
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             request_options=request_options,
         )
@@ -223,8 +216,7 @@ class AsyncRawDiffClient:
         split_commits: typing.Optional[bool] = None,
         event_index: typing.Optional[int] = None,
         limit: typing.Optional[int] = None,
-        consistency: typing.Optional[ReadConsistency] = None,
-        max_staleness_ms: typing.Optional[int] = None,
+        consistency: typing.Optional[Consistency] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[ListDiffResponse]:
         """
@@ -260,15 +252,10 @@ class AsyncRawDiffClient:
         limit : typing.Optional[int]
             The maximum number of commits that the page reads.
 
-        consistency : typing.Optional[ReadConsistency]
-            How recently the read confirms the namespace head. `eventual` (the default, unless the
-            server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-            while that confirmation is younger than the maximum staleness, and `strong` confirms the
-            head before the read.
-
-        max_staleness_ms : typing.Optional[int]
-            With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-            milliseconds. The default is the server's `max_staleness_ms`.
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the namespace head. `eventual` (the default) reads at the
+            head that the server confirmed last while that confirmation is younger than the server's
+            `max_staleness_ms`, and `strong` confirms the head before the read.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -290,7 +277,6 @@ class AsyncRawDiffClient:
                 "event_index": event_index,
                 "limit": limit,
                 "consistency": consistency,
-                "max_staleness_ms": max_staleness_ms,
             },
             request_options=request_options,
         )

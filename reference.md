@@ -205,8 +205,8 @@ response's `namespace_id` is the new namespace's ID.
 **retention_window_ms:** `typing.Optional[int]` 
 
 The namespace's retention window, in milliseconds, which must be at least the grace window
-(86400000, which is 24 hours). The reference server's maintenance sweep uses this window
-for the namespace. Without this field, the namespace's window is the server's default
+(86400000, which is 24 hours). An advance of the floor under the namespace's window, such
+as the reference server's maintenance round sends, uses this window. Without this field, the namespace's window is the server's default
 window, if the server has one, which the capability document reports as
 `namespace.default_retention_window_ms`. A `retention_window` maintenance job can change
 or clear the window later.
@@ -289,23 +289,11 @@ client.namespaces.retrieve(
 <dl>
 <dd>
 
-**consistency:** `typing.Optional[ReadConsistency]` 
+**consistency:** `typing.Optional[Consistency]` 
 
-How recently the read confirms the namespace head. `eventual` (the default, unless the
-server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-while that confirmation is younger than the maximum staleness, and `strong` confirms the
-head before the read.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**max_staleness_ms:** `typing.Optional[int]` 
-
-With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-milliseconds. The default is the server's `max_staleness_ms`.
+How recently the read confirms the namespace head. `eventual` (the default) reads at the
+head that the server confirmed last while that confirmation is younger than the server's
+`max_staleness_ms`, and `strong` confirms the head before the read.
     
 </dd>
 </dl>
@@ -568,23 +556,12 @@ namespace, or the fork that a rebase replays into the namespace.
 <dl>
 <dd>
 
-**consistency:** `typing.Optional[ReadConsistency]` 
+**consistency:** `typing.Optional[Consistency]` 
 
 How recently the read confirms the heads of the namespace and the fork. `eventual` (the
-default, unless the server's `consistency` setting is `strong`) reads at the heads that the
-server confirmed last while those confirmations are younger than the maximum staleness, and
-`strong` confirms both heads before the read.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**max_staleness_ms:** `typing.Optional[int]` 
-
-With `consistency=eventual`, how old the server's last confirmation of a head can be, in
-milliseconds. The default is the server's `max_staleness_ms`.
+default) reads at the heads that the server confirmed last while those confirmations are
+younger than the server's `max_staleness_ms`, and `strong` confirms both heads before the
+read.
     
 </dd>
 </dl>
@@ -1036,23 +1013,12 @@ after the commit at `after_seq`.
 <dl>
 <dd>
 
-**consistency:** `typing.Optional[ReadConsistency]` 
+**consistency:** `typing.Optional[Consistency]` 
 
-How recently the read confirms the namespace head. `eventual` (the default, unless the
-server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-while that confirmation is younger than the maximum staleness, and `strong` confirms the
-head before the read. It can't be combined with `snapshot_id`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**max_staleness_ms:** `typing.Optional[int]` 
-
-With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-milliseconds. The default is the server's `max_staleness_ms`.
+How recently the read confirms the namespace head. `eventual` (the default) reads at the
+head that the server confirmed last while that confirmation is younger than the server's
+`max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+with `snapshot_id`.
     
 </dd>
 </dl>
@@ -1322,23 +1288,11 @@ The `next_event_index` that the previous page returned, which resumes the commit
 <dl>
 <dd>
 
-**consistency:** `typing.Optional[ReadConsistency]` 
+**consistency:** `typing.Optional[Consistency]` 
 
-How recently the read confirms the namespace head. `eventual` (the default, unless the
-server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-while that confirmation is younger than the maximum staleness, and `strong` confirms the
-head before the read.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**max_staleness_ms:** `typing.Optional[int]` 
-
-With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-milliseconds. The default is the server's `max_staleness_ms`.
+How recently the read confirms the namespace head. `eventual` (the default) reads at the
+head that the server confirmed last while that confirmation is younger than the server's
+`max_staleness_ms`, and `strong` confirms the head before the read.
     
 </dd>
 </dl>
@@ -1444,23 +1398,12 @@ client.files.content(
 <dl>
 <dd>
 
-**consistency:** `typing.Optional[ReadConsistency]` 
+**consistency:** `typing.Optional[Consistency]` 
 
-How recently the read confirms the namespace head. `eventual` (the default, unless the
-server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-while that confirmation is younger than the maximum staleness, and `strong` confirms the
-head before the read. It can't be combined with `snapshot_id`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**max_staleness_ms:** `typing.Optional[int]` 
-
-With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-milliseconds. The default is the server's `max_staleness_ms`.
+How recently the read confirms the namespace head. `eventual` (the default) reads at the
+head that the server confirmed last while that confirmation is younger than the server's
+`max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+with `snapshot_id`.
     
 </dd>
 </dl>
@@ -1557,23 +1500,12 @@ client.files.create_download(
 <dl>
 <dd>
 
-**consistency:** `typing.Optional[ReadConsistency]` 
+**consistency:** `typing.Optional[Consistency]` 
 
-How recently the read confirms the namespace head. `eventual` (the default, unless the
-server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-while that confirmation is younger than the maximum staleness, and `strong` confirms the
-head before the read. It can't be combined with `snapshot_id`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**max_staleness_ms:** `typing.Optional[int]` 
-
-With `consistency` set to `eventual`, how old the server's last confirmation of the head can
-be, in milliseconds. The default is the server's `max_staleness_ms`.
+How recently the read confirms the namespace head. `eventual` (the default) reads at the
+head that the server confirmed last while that confirmation is younger than the server's
+`max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+with `snapshot_id`.
     
 </dd>
 </dl>
@@ -1745,23 +1677,12 @@ directory's children only.
 <dl>
 <dd>
 
-**consistency:** `typing.Optional[ReadConsistency]` 
+**consistency:** `typing.Optional[Consistency]` 
 
-How recently the read confirms the namespace head. `eventual` (the default, unless the
-server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-while that confirmation is younger than the maximum staleness, and `strong` confirms the
-head before the read. It can't be combined with `snapshot_id`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**max_staleness_ms:** `typing.Optional[int]` 
-
-With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-milliseconds. The default is the server's `max_staleness_ms`.
+How recently the read confirms the namespace head. `eventual` (the default) reads at the
+head that the server confirmed last while that confirmation is younger than the server's
+`max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+with `snapshot_id`.
     
 </dd>
 </dl>
@@ -1870,23 +1791,12 @@ is `false`, as on every route that takes this parameter.
 <dl>
 <dd>
 
-**consistency:** `typing.Optional[ReadConsistency]` 
+**consistency:** `typing.Optional[Consistency]` 
 
-How recently the read confirms the namespace head. `eventual` (the default, unless the
-server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-while that confirmation is younger than the maximum staleness, and `strong` confirms the
-head before the read. It can't be combined with `snapshot_id`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**max_staleness_ms:** `typing.Optional[int]` 
-
-With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-milliseconds. The default is the server's `max_staleness_ms`.
+How recently the read confirms the namespace head. `eventual` (the default) reads at the
+head that the server confirmed last while that confirmation is younger than the server's
+`max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+with `snapshot_id`.
     
 </dd>
 </dl>
@@ -2003,23 +1913,12 @@ revision that the snapshot captured.
 <dl>
 <dd>
 
-**consistency:** `typing.Optional[ReadConsistency]` 
+**consistency:** `typing.Optional[Consistency]` 
 
-How recently the read confirms the namespace head. `eventual` (the default, unless the
-server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-while that confirmation is younger than the maximum staleness, and `strong` confirms the
-head before the read. It can't be combined with `snapshot_id`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**max_staleness_ms:** `typing.Optional[int]` 
-
-With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-milliseconds. The default is the server's `max_staleness_ms`.
+How recently the read confirms the namespace head. `eventual` (the default) reads at the
+head that the server confirmed last while that confirmation is younger than the server's
+`max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+with `snapshot_id`.
     
 </dd>
 </dl>
@@ -2177,23 +2076,12 @@ scan budget. The default is `false`.
 <dl>
 <dd>
 
-**consistency:** `typing.Optional[ReadConsistency]` 
+**consistency:** `typing.Optional[Consistency]` 
 
 How recently a first page confirms the namespace head that it reads. `eventual` (the
-default, unless the server's `consistency` setting is `strong`) reads at the head that the
-server confirmed last while that confirmation is younger than the maximum staleness, and
-`strong` confirms the head before the read. A later page reads at the first page's head.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**max_staleness_ms:** `typing.Optional[int]` 
-
-With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-milliseconds. The default is the server's `max_staleness_ms`.
+default) reads at the head that the server confirmed last while that confirmation is younger
+than the server's `max_staleness_ms`, and `strong` confirms the head before the read. A
+later page reads at the first page's head.
     
 </dd>
 </dl>
@@ -2290,23 +2178,11 @@ client.trash.list(
 <dl>
 <dd>
 
-**consistency:** `typing.Optional[ReadConsistency]` 
+**consistency:** `typing.Optional[Consistency]` 
 
-How recently the read confirms the namespace head. `eventual` (the default, unless the
-server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-while that confirmation is younger than the maximum staleness, and `strong` confirms the
-head before the read.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**max_staleness_ms:** `typing.Optional[int]` 
-
-With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-milliseconds. The default is the server's `max_staleness_ms`.
+How recently the read confirms the namespace head. `eventual` (the default) reads at the
+head that the server confirmed last while that confirmation is younger than the server's
+`max_staleness_ms`, and `strong` confirms the head before the read.
     
 </dd>
 </dl>
@@ -2416,23 +2292,12 @@ is `false`, as on every route that takes this parameter.
 <dl>
 <dd>
 
-**consistency:** `typing.Optional[ReadConsistency]` 
+**consistency:** `typing.Optional[Consistency]` 
 
-How recently the read confirms the namespace head. `eventual` (the default, unless the
-server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-while that confirmation is younger than the maximum staleness, and `strong` confirms the
-head before the read. It can't be combined with `snapshot_id`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**max_staleness_ms:** `typing.Optional[int]` 
-
-With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-milliseconds. The default is the server's `max_staleness_ms`.
+How recently the read confirms the namespace head. `eventual` (the default) reads at the
+head that the server confirmed last while that confirmation is younger than the server's
+`max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+with `snapshot_id`.
     
 </dd>
 </dl>
@@ -2569,23 +2434,12 @@ directory's children only.
 <dl>
 <dd>
 
-**consistency:** `typing.Optional[ReadConsistency]` 
+**consistency:** `typing.Optional[Consistency]` 
 
-How recently the read confirms the namespace head. `eventual` (the default, unless the
-server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-while that confirmation is younger than the maximum staleness, and `strong` confirms the
-head before the read. It can't be combined with `snapshot_id`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**max_staleness_ms:** `typing.Optional[int]` 
-
-With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-milliseconds. The default is the server's `max_staleness_ms`.
+How recently the read confirms the namespace head. `eventual` (the default) reads at the
+head that the server confirmed last while that confirmation is younger than the server's
+`max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+with `snapshot_id`.
     
 </dd>
 </dl>
@@ -2682,23 +2536,12 @@ client.inodes.content(
 <dl>
 <dd>
 
-**consistency:** `typing.Optional[ReadConsistency]` 
+**consistency:** `typing.Optional[Consistency]` 
 
-How recently the read confirms the namespace head. `eventual` (the default, unless the
-server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-while that confirmation is younger than the maximum staleness, and `strong` confirms the
-head before the read. It can't be combined with `snapshot_id`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**max_staleness_ms:** `typing.Optional[int]` 
-
-With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-milliseconds. The default is the server's `max_staleness_ms`.
+How recently the read confirms the namespace head. `eventual` (the default) reads at the
+head that the server confirmed last while that confirmation is younger than the server's
+`max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+with `snapshot_id`.
     
 </dd>
 </dl>
@@ -2795,23 +2638,12 @@ client.inodes.create_download(
 <dl>
 <dd>
 
-**consistency:** `typing.Optional[ReadConsistency]` 
+**consistency:** `typing.Optional[Consistency]` 
 
-How recently the read confirms the namespace head. `eventual` (the default, unless the
-server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-while that confirmation is younger than the maximum staleness, and `strong` confirms the
-head before the read. It can't be combined with `snapshot_id`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**max_staleness_ms:** `typing.Optional[int]` 
-
-With `consistency` set to `eventual`, how old the server's last confirmation of the head can
-be, in milliseconds. The default is the server's `max_staleness_ms`.
+How recently the read confirms the namespace head. `eventual` (the default) reads at the
+head that the server confirmed last while that confirmation is younger than the server's
+`max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+with `snapshot_id`.
     
 </dd>
 </dl>
@@ -2950,23 +2782,12 @@ revision that the snapshot captured.
 <dl>
 <dd>
 
-**consistency:** `typing.Optional[ReadConsistency]` 
+**consistency:** `typing.Optional[Consistency]` 
 
-How recently the read confirms the namespace head. `eventual` (the default, unless the
-server's `consistency` setting is `strong`) reads at the head that the server confirmed last
-while that confirmation is younger than the maximum staleness, and `strong` confirms the
-head before the read. It can't be combined with `snapshot_id`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**max_staleness_ms:** `typing.Optional[int]` 
-
-With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-milliseconds. The default is the server's `max_staleness_ms`.
+How recently the read confirms the namespace head. `eventual` (the default) reads at the
+head that the server confirmed last while that confirmation is younger than the server's
+`max_staleness_ms`, and `strong` confirms the head before the read. It can't be combined
+with `snapshot_id`.
     
 </dd>
 </dl>
@@ -3075,23 +2896,12 @@ in. The snapshot's manifest keeps the revision after the namespace's retention f
 <dl>
 <dd>
 
-**consistency:** `typing.Optional[ReadConsistency]` 
+**consistency:** `typing.Optional[Consistency]` 
 
 How recently the read confirms the namespace head that it finds the revision in. `eventual`
-(the default, unless the server's `consistency` setting is `strong`) reads at the head that
-the server confirmed last while that confirmation is younger than the maximum staleness, and
-`strong` confirms the head before the read. It can't be combined with `snapshot_id`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**max_staleness_ms:** `typing.Optional[int]` 
-
-With `consistency=eventual`, how old the server's last confirmation of the head can be, in
-milliseconds. The default is the server's `max_staleness_ms`.
+(the default) reads at the head that the server confirmed last while that confirmation is
+younger than the server's `max_staleness_ms`, and `strong` confirms the head before the
+read. It can't be combined with `snapshot_id`.
     
 </dd>
 </dl>
@@ -3197,23 +3007,12 @@ client.inodes.create_revision_download(
 <dl>
 <dd>
 
-**consistency:** `typing.Optional[ReadConsistency]` 
+**consistency:** `typing.Optional[Consistency]` 
 
 How recently the read confirms the namespace head that it finds the revision in. `eventual`
-(the default, unless the server's `consistency` setting is `strong`) reads at the head that
-the server confirmed last while that confirmation is younger than the maximum staleness,
-and `strong` confirms the head before the read. It can't be combined with `snapshot_id`.
-    
-</dd>
-</dl>
-
-<dl>
-<dd>
-
-**max_staleness_ms:** `typing.Optional[int]` 
-
-With `consistency` set to `eventual`, how old the server's last confirmation of the head can
-be, in milliseconds. The default is the server's `max_staleness_ms`.
+(the default) reads at the head that the server confirmed last while that confirmation is
+younger than the server's `max_staleness_ms`, and `strong` confirms the head before the
+read. It can't be combined with `snapshot_id`.
     
 </dd>
 </dl>
@@ -3866,7 +3665,7 @@ client.uploads.retrieve(
 <dl>
 <dd>
 
-Aborts an open upload session and deletes the object that the session was writing. Repeating the request succeeds, but a completed session can't be aborted.
+Aborts an open upload session and deletes the object that the session was writing. Repeating the request succeeds, but a completed session can't be aborted. An abort still runs after the namespace is deleted, and returns `namespace_deleted` once the namespace is retired.
 </dd>
 </dl>
 </dd>
@@ -4292,6 +4091,79 @@ client.maintenance.diagnostics.retrieve(
 </dl>
 </details>
 
+## Maintenance Due
+<details><summary><code>client.maintenance.due.<a href="src/loonfs/maintenance/due/client.py">retrieve</a>(...) -> DueMaintenanceResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns the maintenance that the namespace's writer has due: a fold of the WAL tail, a metadata compaction unit, an advance of the retention floor under the namespace's retention window, and, on a server whose configuration includes the grep index (whether or not its writer builds), index work. Each item that isn't due yet reports when it becomes due, as a Unix time in milliseconds on the server's clock, as `on_wal_growth` for a fold whose WAL tail has no commit, as `on_commit` for a retention advance on a namespace with no commit above its floor, or as `no_window` for a retention advance on a namespace without a retention window. The report is a read. It reads the namespace's current manifest and WAL tail from the store, and for a namespace with a retention window the first commit above the floor and no other commit, claims nothing, opens no writer session and writes nothing, so it costs the same whether or not the server has a writer session for the namespace (6 requests for an idle namespace whose manifest is cached). On a server whose configuration includes the grep index, the check of index work loads the namespace's newest manifest again (3 more requests), and for an active index it also reads the change feed above the index.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from loonfs.server import LoonFS
+
+client = LoonFS(
+    token="<token>",
+    base_url="https://yourhost.com/path/to/api",
+)
+
+client.maintenance.due.retrieve(
+    namespace_id="demo",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**namespace_id:** `NamespaceId` — The namespace ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
 ## Maintenance GrepIndex
 <details><summary><code>client.maintenance.grep_index.<a href="src/loonfs/maintenance/grep_index/client.py">retrieve</a>(...) -> GrepIndex</code></summary>
 <dl>
@@ -4377,7 +4249,7 @@ client.maintenance.grep_index.retrieve(
 <dl>
 <dd>
 
-Disables the namespace's grep index by publishing a namespace manifest whose grep entry lists no segments. Index maintenance stops when a step reads the disabled entry, and garbage collection reclaims the segments later. Repeating the request has the same result. If the grep entry is corrupt, the request replaces it with a disabled entry, so the index can be enabled again. If the entry has another version of the grep format, the request returns `index_corrupt` and leaves the entry unchanged. A deployment that doesn't maintain the grep index returns `not_supported`.
+Disables the namespace's grep index by publishing a namespace manifest whose grep entry lists no segments. The server publishes it as the namespace's writer, so it claims the namespace first when it isn't the writer. Index maintenance stops when a step reads the disabled entry, and garbage collection reclaims the segments later. Repeating the request has the same result. If the grep entry is corrupt, the request replaces it with a disabled entry, so the index can be enabled again. If the entry has another version of the grep format, the request returns `index_corrupt` and leaves the entry unchanged. A deployment that doesn't maintain the grep index returns `not_supported`.
 </dd>
 </dl>
 </dd>
@@ -4449,7 +4321,7 @@ client.maintenance.grep_index.disable(
 <dl>
 <dd>
 
-Enables the namespace's grep index. A deployment that runs maintenance starts the backfill at the next maintenance interval and continues until the index is active. The response reports the index state read after the change. A new enable reports `backfilling`, with the sequence whose files the backfill reads, and an index that was already enabled reports its current status. Repeating the request has the same result. A deployment that doesn't maintain the grep index returns `not_supported`.
+Enables the namespace's grep index. The server publishes the change as the namespace's writer, so it claims the namespace first when it isn't the writer, and the reference server's writer in another process is fenced. On a server whose writer sessions build (its `writer_builds` setting), the server keeps the namespace's session, starts the backfill at the next maintenance interval, and continues until the index is active. On a server whose writer sessions don't build, the request only records the entry, the due report shows the index work as due, and a builder (a process that builds outside the writer) does the work and sends its result to the server as an `install` job. The response reports the index state read after the change. A new enable reports `backfilling`, with the sequence whose files the backfill reads, and an index that was already enabled reports its current status. Repeating the request has the same result. A deployment that doesn't maintain the grep index returns `not_supported`.
 </dd>
 </dl>
 </dd>
@@ -4522,7 +4394,7 @@ client.maintenance.grep_index.enable(
 <dl>
 <dd>
 
-Runs one maintenance job for the namespace. The body's `kind` selects the job, which is one of `metadata`, `gc`, `retention`, or `retention_window`. The response includes the same `kind` and the job's result. A deleted namespace accepts only `gc`. A `metadata` job folds the WAL tail and compacts metadata until nothing is due, or until it publishes 16 compaction units. A compaction unit can take minutes, so the call can too. When the result's `outcome` is `due`, another `metadata` run continues the work. A `gc` job reads the current manifest, lists the snapshots, and then sweeps every object family under the namespace's prefix to the end, including the segments of extensions such as the grep index. The collection of the namespace's pool, which deletes content objects, upload records, and temporary objects, is a job of the pool. Each listing starts at the beginning, and the job doesn't keep a position to continue from. A `retention` job advances the retention floor to the folded manifest head, or to the one target that `to_seq` or `cutoff_at_ms` sets. A `retention_window` job sets the namespace's retention window to `retention_window_ms`, or clears it when the body doesn't include that field.
+Runs one maintenance job for the namespace. The body's `kind` selects the job, which is one of `metadata`, `gc`, `retention`, `retention_window`, or `install`. The response includes the same `kind` and the job's result. A deleted namespace accepts only `gc`. The `metadata`, `retention`, `retention_window`, and `install` jobs publish as the namespace's writer, so a server that isn't the namespace's writer claims the namespace first, and a writer in another process is fenced and its next request is retried. A `metadata` job folds the WAL tail and compacts metadata until nothing is due, or until it publishes 16 compaction units. On a server whose `writer_builds` setting is off, the job folds the tail when a fold is due and runs no compaction unit. A compaction unit can take minutes, so the call can too. When the result's `outcome` is `due`, another `metadata` run continues the work. A `gc` job reads the current manifest, lists the snapshots, and then sweeps every object family under the namespace's prefix to the end, including the segments of extensions such as the grep index. The collection of the namespace's pool, which deletes content objects and upload records, is a job of the pool. Each listing starts at the beginning, and the job doesn't keep a position to continue from. A `retention` job advances the retention floor to the folded manifest head, or to the one target that `to_seq`, `cutoff_at_ms`, or `window` sets, where `window` advances it under the namespace's own retention window. A `retention_window` job sets the namespace's retention window to `retention_window_ms`, or clears it when the body doesn't include that field. An `install` job installs `build`, a build result that a builder made outside the namespace's writer (a compaction unit's `metadata_compaction` result, or an extension's `extension` result, which lists its change of the extension's entry against the change number of the entry that the build started from, keeps each unchanged run by its number and each unchanged segment by its ID, and lists each added segment in full). It sends one HEAD for each output (each output segment, or each segment that an extension's result adds) and, when it installs, one manifest put, and returns `installed` with the number of the manifest that it published (`manifest_no`) and whether a compaction unit is due on it (`compaction_due`), or `refused` with the `reason`, which shows whether the builder plans again from the current manifest or builds again. A body that doesn't decode, a result planned from another namespace, a compaction unit's result without an input run or with an input run listed twice, a result that lists a run or a segment twice, an extension's result whose `state` has a member that core reads, and an extension other than `grep` on a server that builds the grep index return `invalid_request` before any store request. For an extension's result, the job then reads the extension's current entry through the writer session (2 requests in a session that has a position, or a load of the current manifest in one without), returns `refused` with `inputs_gone` when the result doesn't apply to that entry, and returns `invalid_request` when the extension can't read the entry after the change or that entry moves the index back, before any HEAD. A compaction unit's outputs' HEADs run before the claim, so its install to a namespace that doesn't exist returns `refused` with `output_missing`, while an extension's install returns the namespace's error from its read. A body within the 2 MiB limit lists at most about 6,000 segment descriptors, inputs and outputs together, so one install sends at most about 6,000 HEADs. An extension's result keeps a run in about 30 bytes and a segment in about 60, so its size follows its change, not the entry.
 </dd>
 </dl>
 </dd>
@@ -4572,6 +4444,79 @@ client.maintenance.jobs.create(
 <dd>
 
 **request:** `RunMaintenanceJobRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## Maintenance WriterSession
+<details><summary><code>client.maintenance.writer_session.<a href="src/loonfs/maintenance/writer_session/client.py">release</a>(...) -> ReleaseWriterSessionResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Closes this server's writer session of the namespace, for a planned move of the namespace to another server. The server refuses new work through the session, waits for the commits that the session admitted and for a running fold, cancels the session's metadata compaction, and then folds the commits left in the session's WAL tail, so the next writer doesn't replay them. The release never claims the namespace. It folds only from the position that the session keeps, under the session's writer epoch, so a session whose tail has no commit, or that has no position (it hasn't published since it opened, or it dropped its position after a put whose outcome is unknown or a failed load), closes without a store request, and reports `tail_folded` as `false` when it had no position. A request that already had the session's handle fails with 503 `writer_session_closed`. A request that arrives during the release waits for it and then opens a new session, and that session's first publication claims the namespace back, as does any later request to this server that claims (a write, a maintenance job, a grep index enable or disable, a deletion, a snapshot that folds, or an operation of this server's maintenance round when the server sends operations), so stop every such request to this server before you release it. The response's `outcome` is `released`, with the commits that the release waited for and whether it left the tail folded (`tail_folded`), when the server had an open writer session for the namespace and closed it, and `not_writer` when it had none (including a session that another writer fenced, and a namespace that doesn't exist). A release that arrives while another runs joins it and returns its outcome, and a release sent after it ended returns `not_writer`. A release that reaches the server during its shutdown returns 503 `shutting_down` and closes nothing, because the shutdown closes every session. If the connection ends while the release runs, the close goes on to its end.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from loonfs.server import LoonFS
+
+client = LoonFS(
+    token="<token>",
+    base_url="https://yourhost.com/path/to/api",
+)
+
+client.maintenance.writer_session.release(
+    namespace_id="demo",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**namespace_id:** `NamespaceId` — The namespace ID.
     
 </dd>
 </dl>
@@ -4849,7 +4794,7 @@ client.maintenance.store.probe(
 <dl>
 <dd>
 
-Runs one maintenance job for the pool. The body's `kind` selects the job, which is `gc`. The response includes the same `kind` and the job's result. A `gc` job lists the pool's upload sessions and member entries, reads the roots of every member of the pool, and then sweeps the pool's content objects, upload records, and temporary objects to the end. Each listing starts at the beginning, and the job doesn't keep a position to continue from.
+Runs one maintenance job for the pool. The body's `kind` selects the job, which is `gc`. The response includes the same `kind` and the job's result. A `gc` job lists the pool's upload sessions and member entries, reads the roots of every member of the pool, and then sweeps the pool's content objects and upload records to the end. Each listing starts at the beginning, and the job doesn't keep a position to continue from.
 </dd>
 </dl>
 </dd>

@@ -57,8 +57,8 @@ class NamespaceMetadata(UniversalBaseModel):
     retention_window_ms: typing.Optional[int] = pydantic.Field(default=None)
     """
     The namespace's retention window, in milliseconds. Only a namespace with a window has this
-    field. The reference server's maintenance sweep doesn't advance the floor of a namespace
-    without a window.
+    field. An advance under the namespace's window, such as the reference server's
+    maintenance round sends, doesn't move the floor of a namespace without a window.
     """
 
     if IS_PYDANTIC_V2:

@@ -17,6 +17,7 @@ if typing.TYPE_CHECKING:
     from .attributes import Attributes
     from .attributes_revision_no import AttributesRevisionNo
     from .binding_version import BindingVersion
+    from .block_handle import BlockHandle
     from .capability_document import CapabilityDocument
     from .checksum import Checksum
     from .checksum_algorithm import ChecksumAlgorithm
@@ -52,6 +53,7 @@ if typing.TYPE_CHECKING:
     from .complete_upload_body_direct_put import CompleteUploadBodyDirectPut
     from .complete_upload_body_service_proxied import CompleteUploadBodyServiceProxied
     from .completed_upload_part import CompletedUploadPart
+    from .consistency import Consistency
     from .content_id import ContentId
     from .content_ref import ContentRef
     from .content_ref_kind import ContentRefKind
@@ -78,9 +80,22 @@ if typing.TYPE_CHECKING:
     from .directory_binding import DirectoryBinding
     from .display_name import DisplayName
     from .download_range import DownloadRange
+    from .due_maintenance_response import DueMaintenanceResponse
     from .error_cause import ErrorCause
     from .error_details import ErrorDetails
     from .error_response import ErrorResponse
+    from .extension_change_no import ExtensionChangeNo
+    from .extension_name import ExtensionName
+    from .extension_run_change import ExtensionRunChange, ExtensionRunChange_Kept, ExtensionRunChange_Listed
+    from .extension_run_change_kept import ExtensionRunChangeKept
+    from .extension_run_change_listed import ExtensionRunChangeListed
+    from .extension_segment_change import (
+        ExtensionSegmentChange,
+        ExtensionSegmentChange_Added,
+        ExtensionSegmentChange_Kept,
+    )
+    from .extension_segment_change_added import ExtensionSegmentChangeAdded
+    from .extension_segment_change_kept import ExtensionSegmentChangeKept
     from .file_revision import FileRevision
     from .filesystem_event import (
         FilesystemEvent,
@@ -144,6 +159,10 @@ if typing.TYPE_CHECKING:
     from .filesystem_operation_update_access_by_inode import FilesystemOperationUpdateAccessByInode
     from .filesystem_operation_update_attributes import FilesystemOperationUpdateAttributes
     from .filesystem_operation_update_attributes_by_inode import FilesystemOperationUpdateAttributesByInode
+    from .fold_due import FoldDue, FoldDue_At, FoldDue_Now, FoldDue_OnWalGrowth
+    from .fold_due_at import FoldDueAt
+    from .fold_due_now import FoldDueNow
+    from .fold_due_on_wal_growth import FoldDueOnWalGrowth
     from .gc_skipped_work import GcSkippedWork
     from .grep_index import GrepIndex, GrepIndex_Active, GrepIndex_Backfilling, GrepIndex_Disabled
     from .grep_index_status_active import GrepIndexStatusActive
@@ -151,8 +170,34 @@ if typing.TYPE_CHECKING:
     from .grep_index_status_disabled import GrepIndexStatusDisabled
     from .grep_match import GrepMatch
     from .grep_response import GrepResponse
+    from .index_segment_id import IndexSegmentId
     from .inode_id import InodeId
     from .inode_kind import InodeKind
+    from .install_build import InstallBuild, InstallBuild_Extension, InstallBuild_MetadataCompaction
+    from .install_build_extension import InstallBuildExtension
+    from .install_build_metadata_compaction import InstallBuildMetadataCompaction
+    from .install_job_outcome import InstallJobOutcome, InstallJobOutcome_Installed, InstallJobOutcome_Refused
+    from .install_job_outcome_installed import InstallJobOutcomeInstalled
+    from .install_job_outcome_refused import InstallJobOutcomeRefused
+    from .install_refusal import (
+        InstallRefusal,
+        InstallRefusal_InputsGone,
+        InstallRefusal_InvalidCandidate,
+        InstallRefusal_OutputChecksumMismatch,
+        InstallRefusal_OutputMissing,
+        InstallRefusal_OutputOfAnotherNamespace,
+        InstallRefusal_OutputTooOld,
+        InstallRefusal_OutputWithoutTimestamp,
+        InstallRefusal_PlannedAheadOfBasis,
+    )
+    from .install_refusal_inputs_gone import InstallRefusalInputsGone
+    from .install_refusal_invalid_candidate import InstallRefusalInvalidCandidate
+    from .install_refusal_output_checksum_mismatch import InstallRefusalOutputChecksumMismatch
+    from .install_refusal_output_missing import InstallRefusalOutputMissing
+    from .install_refusal_output_of_another_namespace import InstallRefusalOutputOfAnotherNamespace
+    from .install_refusal_output_too_old import InstallRefusalOutputTooOld
+    from .install_refusal_output_without_timestamp import InstallRefusalOutputWithoutTimestamp
+    from .install_refusal_planned_ahead_of_basis import InstallRefusalPlannedAheadOfBasis
     from .list_changes_response import ListChangesResponse
     from .list_diff_response import ListDiffResponse
     from .list_file_revisions_response import ListFileRevisionsResponse
@@ -163,12 +208,17 @@ if typing.TYPE_CHECKING:
     from .list_snapshots_response import ListSnapshotsResponse
     from .list_trash_response import ListTrashResponse
     from .manifest_no import ManifestNo
+    from .manifest_ref import ManifestRef
     from .merge import Merge
     from .merge_bound import MergeBound
     from .merge_conflict import MergeConflict
     from .merge_conflict_kind import MergeConflictKind
     from .merge_conflict_version import MergeConflictVersion
+    from .metadata_family_group import MetadataFamilyGroup
     from .metadata_maintenance_outcome import MetadataMaintenanceOutcome
+    from .metadata_row_family import MetadataRowFamily
+    from .metadata_segment_id import MetadataSegmentId
+    from .metadata_segment_ref import MetadataSegmentRef
     from .metadata_skipped_work import MetadataSkippedWork
     from .name_key import NameKey
     from .namespace_diagnostics import NamespaceDiagnostics
@@ -176,11 +226,13 @@ if typing.TYPE_CHECKING:
     from .namespace_id import NamespaceId
     from .namespace_metadata import NamespaceMetadata
     from .namespace_rebased_from import NamespaceRebasedFrom
+    from .next_merge_range_outcome_covered import NextMergeRangeOutcomeCovered
     from .next_merge_range_outcome_fork_point_below_floor import NextMergeRangeOutcomeForkPointBelowFloor
     from .next_merge_range_outcome_open import NextMergeRangeOutcomeOpen
     from .next_merge_range_outcome_range_start_below_floor import NextMergeRangeOutcomeRangeStartBelowFloor
     from .next_merge_range_response import (
         NextMergeRangeResponse,
+        NextMergeRangeResponse_Covered,
         NextMergeRangeResponse_ForkPointBelowFloor,
         NextMergeRangeResponse_Open,
         NextMergeRangeResponse_RangeStartBelowFloor,
@@ -190,38 +242,61 @@ if typing.TYPE_CHECKING:
     from .path_entry import PathEntry, PathEntry_Directory, PathEntry_File, PathEntry_Unknown
     from .path_entry_directory import PathEntryDirectory
     from .path_entry_file import PathEntryFile
+    from .payload_checksum import PayloadChecksum
     from .pool_deleted_object_counts import PoolDeletedObjectCounts
     from .pool_id import PoolId
     from .pool_retained_candidates import PoolRetainedCandidates
     from .probe_id import ProbeId
     from .probe_store_request import ProbeStoreRequest
     from .probe_store_response import ProbeStoreResponse
-    from .read_consistency import ReadConsistency
+    from .release_writer_session_outcome_not_writer import ReleaseWriterSessionOutcomeNotWriter
+    from .release_writer_session_outcome_released import ReleaseWriterSessionOutcomeReleased
+    from .release_writer_session_response import (
+        ReleaseWriterSessionResponse,
+        ReleaseWriterSessionResponse_NotWriter,
+        ReleaseWriterSessionResponse_Released,
+    )
     from .replay_fork_response import ReplayForkResponse
     from .retained_candidates import RetainedCandidates
+    from .retention_advance_due import (
+        RetentionAdvanceDue,
+        RetentionAdvanceDue_At,
+        RetentionAdvanceDue_NoWindow,
+        RetentionAdvanceDue_Now,
+        RetentionAdvanceDue_OnCommit,
+    )
+    from .retention_advance_due_at import RetentionAdvanceDueAt
+    from .retention_advance_due_no_window import RetentionAdvanceDueNoWindow
+    from .retention_advance_due_now import RetentionAdvanceDueNow
+    from .retention_advance_due_on_commit import RetentionAdvanceDueOnCommit
     from .revision_no import RevisionNo
     from .run_maintenance_job_request import (
         RunMaintenanceJobRequest,
         RunMaintenanceJobRequest_Gc,
+        RunMaintenanceJobRequest_Install,
         RunMaintenanceJobRequest_Metadata,
         RunMaintenanceJobRequest_Retention,
         RunMaintenanceJobRequest_RetentionWindow,
     )
     from .run_maintenance_job_request_gc import RunMaintenanceJobRequestGc
+    from .run_maintenance_job_request_install import RunMaintenanceJobRequestInstall
     from .run_maintenance_job_request_metadata import RunMaintenanceJobRequestMetadata
     from .run_maintenance_job_request_retention import RunMaintenanceJobRequestRetention
     from .run_maintenance_job_request_retention_window import RunMaintenanceJobRequestRetentionWindow
     from .run_maintenance_job_response import (
         RunMaintenanceJobResponse,
         RunMaintenanceJobResponse_Gc,
+        RunMaintenanceJobResponse_Install,
         RunMaintenanceJobResponse_Metadata,
         RunMaintenanceJobResponse_Retention,
         RunMaintenanceJobResponse_RetentionWindow,
     )
     from .run_maintenance_job_response_gc import RunMaintenanceJobResponseGc
+    from .run_maintenance_job_response_install import RunMaintenanceJobResponseInstall
     from .run_maintenance_job_response_metadata import RunMaintenanceJobResponseMetadata
     from .run_maintenance_job_response_retention import RunMaintenanceJobResponseRetention
     from .run_maintenance_job_response_retention_window import RunMaintenanceJobResponseRetentionWindow
+    from .run_no import RunNo
     from .run_pool_maintenance_job_request import RunPoolMaintenanceJobRequest, RunPoolMaintenanceJobRequest_Gc
     from .run_pool_maintenance_job_request_gc import RunPoolMaintenanceJobRequestGc
     from .run_pool_maintenance_job_response import RunPoolMaintenanceJobResponse, RunPoolMaintenanceJobResponse_Gc
@@ -267,6 +342,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "Attributes": ".attributes",
     "AttributesRevisionNo": ".attributes_revision_no",
     "BindingVersion": ".binding_version",
+    "BlockHandle": ".block_handle",
     "CapabilityDocument": ".capability_document",
     "Checksum": ".checksum",
     "ChecksumAlgorithm": ".checksum_algorithm",
@@ -298,6 +374,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "CompleteUploadBody_DirectPut": ".complete_upload_body",
     "CompleteUploadBody_ServiceProxied": ".complete_upload_body",
     "CompletedUploadPart": ".completed_upload_part",
+    "Consistency": ".consistency",
     "ContentId": ".content_id",
     "ContentRef": ".content_ref",
     "ContentRefKind": ".content_ref_kind",
@@ -322,9 +399,22 @@ _dynamic_imports: typing.Dict[str, str] = {
     "DirectoryBinding": ".directory_binding",
     "DisplayName": ".display_name",
     "DownloadRange": ".download_range",
+    "DueMaintenanceResponse": ".due_maintenance_response",
     "ErrorCause": ".error_cause",
     "ErrorDetails": ".error_details",
     "ErrorResponse": ".error_response",
+    "ExtensionChangeNo": ".extension_change_no",
+    "ExtensionName": ".extension_name",
+    "ExtensionRunChange": ".extension_run_change",
+    "ExtensionRunChangeKept": ".extension_run_change_kept",
+    "ExtensionRunChangeListed": ".extension_run_change_listed",
+    "ExtensionRunChange_Kept": ".extension_run_change",
+    "ExtensionRunChange_Listed": ".extension_run_change",
+    "ExtensionSegmentChange": ".extension_segment_change",
+    "ExtensionSegmentChangeAdded": ".extension_segment_change_added",
+    "ExtensionSegmentChangeKept": ".extension_segment_change_kept",
+    "ExtensionSegmentChange_Added": ".extension_segment_change",
+    "ExtensionSegmentChange_Kept": ".extension_segment_change",
     "FileRevision": ".file_revision",
     "FilesystemEvent": ".filesystem_event",
     "FilesystemEventAccessChanged": ".filesystem_event_access_changed",
@@ -384,6 +474,13 @@ _dynamic_imports: typing.Dict[str, str] = {
     "FilesystemOperation_UpdateAccessByInode": ".filesystem_operation",
     "FilesystemOperation_UpdateAttributes": ".filesystem_operation",
     "FilesystemOperation_UpdateAttributesByInode": ".filesystem_operation",
+    "FoldDue": ".fold_due",
+    "FoldDueAt": ".fold_due_at",
+    "FoldDueNow": ".fold_due_now",
+    "FoldDueOnWalGrowth": ".fold_due_on_wal_growth",
+    "FoldDue_At": ".fold_due",
+    "FoldDue_Now": ".fold_due",
+    "FoldDue_OnWalGrowth": ".fold_due",
     "GcSkippedWork": ".gc_skipped_work",
     "GrepIndex": ".grep_index",
     "GrepIndexStatusActive": ".grep_index_status_active",
@@ -394,8 +491,36 @@ _dynamic_imports: typing.Dict[str, str] = {
     "GrepIndex_Disabled": ".grep_index",
     "GrepMatch": ".grep_match",
     "GrepResponse": ".grep_response",
+    "IndexSegmentId": ".index_segment_id",
     "InodeId": ".inode_id",
     "InodeKind": ".inode_kind",
+    "InstallBuild": ".install_build",
+    "InstallBuildExtension": ".install_build_extension",
+    "InstallBuildMetadataCompaction": ".install_build_metadata_compaction",
+    "InstallBuild_Extension": ".install_build",
+    "InstallBuild_MetadataCompaction": ".install_build",
+    "InstallJobOutcome": ".install_job_outcome",
+    "InstallJobOutcomeInstalled": ".install_job_outcome_installed",
+    "InstallJobOutcomeRefused": ".install_job_outcome_refused",
+    "InstallJobOutcome_Installed": ".install_job_outcome",
+    "InstallJobOutcome_Refused": ".install_job_outcome",
+    "InstallRefusal": ".install_refusal",
+    "InstallRefusalInputsGone": ".install_refusal_inputs_gone",
+    "InstallRefusalInvalidCandidate": ".install_refusal_invalid_candidate",
+    "InstallRefusalOutputChecksumMismatch": ".install_refusal_output_checksum_mismatch",
+    "InstallRefusalOutputMissing": ".install_refusal_output_missing",
+    "InstallRefusalOutputOfAnotherNamespace": ".install_refusal_output_of_another_namespace",
+    "InstallRefusalOutputTooOld": ".install_refusal_output_too_old",
+    "InstallRefusalOutputWithoutTimestamp": ".install_refusal_output_without_timestamp",
+    "InstallRefusalPlannedAheadOfBasis": ".install_refusal_planned_ahead_of_basis",
+    "InstallRefusal_InputsGone": ".install_refusal",
+    "InstallRefusal_InvalidCandidate": ".install_refusal",
+    "InstallRefusal_OutputChecksumMismatch": ".install_refusal",
+    "InstallRefusal_OutputMissing": ".install_refusal",
+    "InstallRefusal_OutputOfAnotherNamespace": ".install_refusal",
+    "InstallRefusal_OutputTooOld": ".install_refusal",
+    "InstallRefusal_OutputWithoutTimestamp": ".install_refusal",
+    "InstallRefusal_PlannedAheadOfBasis": ".install_refusal",
     "ListChangesResponse": ".list_changes_response",
     "ListDiffResponse": ".list_diff_response",
     "ListFileRevisionsResponse": ".list_file_revisions_response",
@@ -406,12 +531,17 @@ _dynamic_imports: typing.Dict[str, str] = {
     "ListSnapshotsResponse": ".list_snapshots_response",
     "ListTrashResponse": ".list_trash_response",
     "ManifestNo": ".manifest_no",
+    "ManifestRef": ".manifest_ref",
     "Merge": ".merge",
     "MergeBound": ".merge_bound",
     "MergeConflict": ".merge_conflict",
     "MergeConflictKind": ".merge_conflict_kind",
     "MergeConflictVersion": ".merge_conflict_version",
+    "MetadataFamilyGroup": ".metadata_family_group",
     "MetadataMaintenanceOutcome": ".metadata_maintenance_outcome",
+    "MetadataRowFamily": ".metadata_row_family",
+    "MetadataSegmentId": ".metadata_segment_id",
+    "MetadataSegmentRef": ".metadata_segment_ref",
     "MetadataSkippedWork": ".metadata_skipped_work",
     "NameKey": ".name_key",
     "NamespaceDiagnostics": ".namespace_diagnostics",
@@ -419,10 +549,12 @@ _dynamic_imports: typing.Dict[str, str] = {
     "NamespaceId": ".namespace_id",
     "NamespaceMetadata": ".namespace_metadata",
     "NamespaceRebasedFrom": ".namespace_rebased_from",
+    "NextMergeRangeOutcomeCovered": ".next_merge_range_outcome_covered",
     "NextMergeRangeOutcomeForkPointBelowFloor": ".next_merge_range_outcome_fork_point_below_floor",
     "NextMergeRangeOutcomeOpen": ".next_merge_range_outcome_open",
     "NextMergeRangeOutcomeRangeStartBelowFloor": ".next_merge_range_outcome_range_start_below_floor",
     "NextMergeRangeResponse": ".next_merge_range_response",
+    "NextMergeRangeResponse_Covered": ".next_merge_range_response",
     "NextMergeRangeResponse_ForkPointBelowFloor": ".next_merge_range_response",
     "NextMergeRangeResponse_Open": ".next_merge_range_response",
     "NextMergeRangeResponse_RangeStartBelowFloor": ".next_merge_range_response",
@@ -435,34 +567,53 @@ _dynamic_imports: typing.Dict[str, str] = {
     "PathEntry_Directory": ".path_entry",
     "PathEntry_File": ".path_entry",
     "PathEntry_Unknown": ".path_entry",
+    "PayloadChecksum": ".payload_checksum",
     "PoolDeletedObjectCounts": ".pool_deleted_object_counts",
     "PoolId": ".pool_id",
     "PoolRetainedCandidates": ".pool_retained_candidates",
     "ProbeId": ".probe_id",
     "ProbeStoreRequest": ".probe_store_request",
     "ProbeStoreResponse": ".probe_store_response",
-    "ReadConsistency": ".read_consistency",
+    "ReleaseWriterSessionOutcomeNotWriter": ".release_writer_session_outcome_not_writer",
+    "ReleaseWriterSessionOutcomeReleased": ".release_writer_session_outcome_released",
+    "ReleaseWriterSessionResponse": ".release_writer_session_response",
+    "ReleaseWriterSessionResponse_NotWriter": ".release_writer_session_response",
+    "ReleaseWriterSessionResponse_Released": ".release_writer_session_response",
     "ReplayForkResponse": ".replay_fork_response",
     "RetainedCandidates": ".retained_candidates",
+    "RetentionAdvanceDue": ".retention_advance_due",
+    "RetentionAdvanceDueAt": ".retention_advance_due_at",
+    "RetentionAdvanceDueNoWindow": ".retention_advance_due_no_window",
+    "RetentionAdvanceDueNow": ".retention_advance_due_now",
+    "RetentionAdvanceDueOnCommit": ".retention_advance_due_on_commit",
+    "RetentionAdvanceDue_At": ".retention_advance_due",
+    "RetentionAdvanceDue_NoWindow": ".retention_advance_due",
+    "RetentionAdvanceDue_Now": ".retention_advance_due",
+    "RetentionAdvanceDue_OnCommit": ".retention_advance_due",
     "RevisionNo": ".revision_no",
     "RunMaintenanceJobRequest": ".run_maintenance_job_request",
     "RunMaintenanceJobRequestGc": ".run_maintenance_job_request_gc",
+    "RunMaintenanceJobRequestInstall": ".run_maintenance_job_request_install",
     "RunMaintenanceJobRequestMetadata": ".run_maintenance_job_request_metadata",
     "RunMaintenanceJobRequestRetention": ".run_maintenance_job_request_retention",
     "RunMaintenanceJobRequestRetentionWindow": ".run_maintenance_job_request_retention_window",
     "RunMaintenanceJobRequest_Gc": ".run_maintenance_job_request",
+    "RunMaintenanceJobRequest_Install": ".run_maintenance_job_request",
     "RunMaintenanceJobRequest_Metadata": ".run_maintenance_job_request",
     "RunMaintenanceJobRequest_Retention": ".run_maintenance_job_request",
     "RunMaintenanceJobRequest_RetentionWindow": ".run_maintenance_job_request",
     "RunMaintenanceJobResponse": ".run_maintenance_job_response",
     "RunMaintenanceJobResponseGc": ".run_maintenance_job_response_gc",
+    "RunMaintenanceJobResponseInstall": ".run_maintenance_job_response_install",
     "RunMaintenanceJobResponseMetadata": ".run_maintenance_job_response_metadata",
     "RunMaintenanceJobResponseRetention": ".run_maintenance_job_response_retention",
     "RunMaintenanceJobResponseRetentionWindow": ".run_maintenance_job_response_retention_window",
     "RunMaintenanceJobResponse_Gc": ".run_maintenance_job_response",
+    "RunMaintenanceJobResponse_Install": ".run_maintenance_job_response",
     "RunMaintenanceJobResponse_Metadata": ".run_maintenance_job_response",
     "RunMaintenanceJobResponse_Retention": ".run_maintenance_job_response",
     "RunMaintenanceJobResponse_RetentionWindow": ".run_maintenance_job_response",
+    "RunNo": ".run_no",
     "RunPoolMaintenanceJobRequest": ".run_pool_maintenance_job_request",
     "RunPoolMaintenanceJobRequestGc": ".run_pool_maintenance_job_request_gc",
     "RunPoolMaintenanceJobRequest_Gc": ".run_pool_maintenance_job_request",
@@ -537,6 +688,7 @@ __all__ = [
     "Attributes",
     "AttributesRevisionNo",
     "BindingVersion",
+    "BlockHandle",
     "CapabilityDocument",
     "Checksum",
     "ChecksumAlgorithm",
@@ -568,6 +720,7 @@ __all__ = [
     "CompleteUploadBody_DirectPut",
     "CompleteUploadBody_ServiceProxied",
     "CompletedUploadPart",
+    "Consistency",
     "ContentId",
     "ContentRef",
     "ContentRefKind",
@@ -592,9 +745,22 @@ __all__ = [
     "DirectoryBinding",
     "DisplayName",
     "DownloadRange",
+    "DueMaintenanceResponse",
     "ErrorCause",
     "ErrorDetails",
     "ErrorResponse",
+    "ExtensionChangeNo",
+    "ExtensionName",
+    "ExtensionRunChange",
+    "ExtensionRunChangeKept",
+    "ExtensionRunChangeListed",
+    "ExtensionRunChange_Kept",
+    "ExtensionRunChange_Listed",
+    "ExtensionSegmentChange",
+    "ExtensionSegmentChangeAdded",
+    "ExtensionSegmentChangeKept",
+    "ExtensionSegmentChange_Added",
+    "ExtensionSegmentChange_Kept",
     "FileRevision",
     "FilesystemEvent",
     "FilesystemEventAccessChanged",
@@ -654,6 +820,13 @@ __all__ = [
     "FilesystemOperation_UpdateAccessByInode",
     "FilesystemOperation_UpdateAttributes",
     "FilesystemOperation_UpdateAttributesByInode",
+    "FoldDue",
+    "FoldDueAt",
+    "FoldDueNow",
+    "FoldDueOnWalGrowth",
+    "FoldDue_At",
+    "FoldDue_Now",
+    "FoldDue_OnWalGrowth",
     "GcSkippedWork",
     "GrepIndex",
     "GrepIndexStatusActive",
@@ -664,8 +837,36 @@ __all__ = [
     "GrepIndex_Disabled",
     "GrepMatch",
     "GrepResponse",
+    "IndexSegmentId",
     "InodeId",
     "InodeKind",
+    "InstallBuild",
+    "InstallBuildExtension",
+    "InstallBuildMetadataCompaction",
+    "InstallBuild_Extension",
+    "InstallBuild_MetadataCompaction",
+    "InstallJobOutcome",
+    "InstallJobOutcomeInstalled",
+    "InstallJobOutcomeRefused",
+    "InstallJobOutcome_Installed",
+    "InstallJobOutcome_Refused",
+    "InstallRefusal",
+    "InstallRefusalInputsGone",
+    "InstallRefusalInvalidCandidate",
+    "InstallRefusalOutputChecksumMismatch",
+    "InstallRefusalOutputMissing",
+    "InstallRefusalOutputOfAnotherNamespace",
+    "InstallRefusalOutputTooOld",
+    "InstallRefusalOutputWithoutTimestamp",
+    "InstallRefusalPlannedAheadOfBasis",
+    "InstallRefusal_InputsGone",
+    "InstallRefusal_InvalidCandidate",
+    "InstallRefusal_OutputChecksumMismatch",
+    "InstallRefusal_OutputMissing",
+    "InstallRefusal_OutputOfAnotherNamespace",
+    "InstallRefusal_OutputTooOld",
+    "InstallRefusal_OutputWithoutTimestamp",
+    "InstallRefusal_PlannedAheadOfBasis",
     "ListChangesResponse",
     "ListDiffResponse",
     "ListFileRevisionsResponse",
@@ -676,12 +877,17 @@ __all__ = [
     "ListSnapshotsResponse",
     "ListTrashResponse",
     "ManifestNo",
+    "ManifestRef",
     "Merge",
     "MergeBound",
     "MergeConflict",
     "MergeConflictKind",
     "MergeConflictVersion",
+    "MetadataFamilyGroup",
     "MetadataMaintenanceOutcome",
+    "MetadataRowFamily",
+    "MetadataSegmentId",
+    "MetadataSegmentRef",
     "MetadataSkippedWork",
     "NameKey",
     "NamespaceDiagnostics",
@@ -689,10 +895,12 @@ __all__ = [
     "NamespaceId",
     "NamespaceMetadata",
     "NamespaceRebasedFrom",
+    "NextMergeRangeOutcomeCovered",
     "NextMergeRangeOutcomeForkPointBelowFloor",
     "NextMergeRangeOutcomeOpen",
     "NextMergeRangeOutcomeRangeStartBelowFloor",
     "NextMergeRangeResponse",
+    "NextMergeRangeResponse_Covered",
     "NextMergeRangeResponse_ForkPointBelowFloor",
     "NextMergeRangeResponse_Open",
     "NextMergeRangeResponse_RangeStartBelowFloor",
@@ -705,34 +913,53 @@ __all__ = [
     "PathEntry_Directory",
     "PathEntry_File",
     "PathEntry_Unknown",
+    "PayloadChecksum",
     "PoolDeletedObjectCounts",
     "PoolId",
     "PoolRetainedCandidates",
     "ProbeId",
     "ProbeStoreRequest",
     "ProbeStoreResponse",
-    "ReadConsistency",
+    "ReleaseWriterSessionOutcomeNotWriter",
+    "ReleaseWriterSessionOutcomeReleased",
+    "ReleaseWriterSessionResponse",
+    "ReleaseWriterSessionResponse_NotWriter",
+    "ReleaseWriterSessionResponse_Released",
     "ReplayForkResponse",
     "RetainedCandidates",
+    "RetentionAdvanceDue",
+    "RetentionAdvanceDueAt",
+    "RetentionAdvanceDueNoWindow",
+    "RetentionAdvanceDueNow",
+    "RetentionAdvanceDueOnCommit",
+    "RetentionAdvanceDue_At",
+    "RetentionAdvanceDue_NoWindow",
+    "RetentionAdvanceDue_Now",
+    "RetentionAdvanceDue_OnCommit",
     "RevisionNo",
     "RunMaintenanceJobRequest",
     "RunMaintenanceJobRequestGc",
+    "RunMaintenanceJobRequestInstall",
     "RunMaintenanceJobRequestMetadata",
     "RunMaintenanceJobRequestRetention",
     "RunMaintenanceJobRequestRetentionWindow",
     "RunMaintenanceJobRequest_Gc",
+    "RunMaintenanceJobRequest_Install",
     "RunMaintenanceJobRequest_Metadata",
     "RunMaintenanceJobRequest_Retention",
     "RunMaintenanceJobRequest_RetentionWindow",
     "RunMaintenanceJobResponse",
     "RunMaintenanceJobResponseGc",
+    "RunMaintenanceJobResponseInstall",
     "RunMaintenanceJobResponseMetadata",
     "RunMaintenanceJobResponseRetention",
     "RunMaintenanceJobResponseRetentionWindow",
     "RunMaintenanceJobResponse_Gc",
+    "RunMaintenanceJobResponse_Install",
     "RunMaintenanceJobResponse_Metadata",
     "RunMaintenanceJobResponse_Retention",
     "RunMaintenanceJobResponse_RetentionWindow",
+    "RunNo",
     "RunPoolMaintenanceJobRequest",
     "RunPoolMaintenanceJobRequestGc",
     "RunPoolMaintenanceJobRequest_Gc",

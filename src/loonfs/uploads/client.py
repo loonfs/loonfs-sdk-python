@@ -121,7 +121,7 @@ class UploadsClient:
         self, namespace_id: NamespaceId, upload_id: UploadId, *, request_options: typing.Optional[RequestOptions] = None
     ) -> UploadSession:
         """
-        Aborts an open upload session and deletes the object that the session was writing. Repeating the request succeeds, but a completed session can't be aborted.
+        Aborts an open upload session and deletes the object that the session was writing. Repeating the request succeeds, but a completed session can't be aborted. An abort still runs after the namespace is deleted, and returns `namespace_deleted` once the namespace is retired.
 
         Parameters
         ----------
@@ -444,7 +444,7 @@ class AsyncUploadsClient:
         self, namespace_id: NamespaceId, upload_id: UploadId, *, request_options: typing.Optional[RequestOptions] = None
     ) -> UploadSession:
         """
-        Aborts an open upload session and deletes the object that the session was writing. Repeating the request succeeds, but a completed session can't be aborted.
+        Aborts an open upload session and deletes the object that the session was writing. Repeating the request succeeds, but a completed session can't be aborted. An abort still runs after the namespace is deleted, and returns `namespace_deleted` once the namespace is retired.
 
         Parameters
         ----------

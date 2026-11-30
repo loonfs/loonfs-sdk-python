@@ -9,11 +9,13 @@ from .raw_client import AsyncRawMaintenanceClient, RawMaintenanceClient
 
 if typing.TYPE_CHECKING:
     from .diagnostics.client import AsyncDiagnosticsClient, DiagnosticsClient
+    from .due.client import AsyncDueClient, DueClient
     from .grep_index.client import AsyncGrepIndexClient, GrepIndexClient
     from .jobs.client import AsyncJobsClient, JobsClient
     from .pools.client import AsyncPoolsClient, PoolsClient
     from .snapshots.client import AsyncSnapshotsClient, SnapshotsClient
     from .store.client import AsyncStoreClient, StoreClient
+    from .writer_session.client import AsyncWriterSessionClient, WriterSessionClient
 
 
 class MaintenanceClient:
@@ -21,8 +23,10 @@ class MaintenanceClient:
         self._raw_client = RawMaintenanceClient(client_wrapper=client_wrapper)
         self._client_wrapper = client_wrapper
         self._diagnostics: typing.Optional[DiagnosticsClient] = None
+        self._due: typing.Optional[DueClient] = None
         self._grep_index: typing.Optional[GrepIndexClient] = None
         self._jobs: typing.Optional[JobsClient] = None
+        self._writer_session: typing.Optional[WriterSessionClient] = None
         self._snapshots: typing.Optional[SnapshotsClient] = None
         self._store: typing.Optional[StoreClient] = None
         self._pools: typing.Optional[PoolsClient] = None
@@ -47,6 +51,14 @@ class MaintenanceClient:
         return self._diagnostics
 
     @property
+    def due(self):
+        if self._due is None:
+            from .due.client import DueClient  # noqa: E402
+
+            self._due = DueClient(client_wrapper=self._client_wrapper)
+        return self._due
+
+    @property
     def grep_index(self):
         if self._grep_index is None:
             from .grep_index.client import GrepIndexClient  # noqa: E402
@@ -61,6 +73,14 @@ class MaintenanceClient:
 
             self._jobs = JobsClient(client_wrapper=self._client_wrapper)
         return self._jobs
+
+    @property
+    def writer_session(self):
+        if self._writer_session is None:
+            from .writer_session.client import WriterSessionClient  # noqa: E402
+
+            self._writer_session = WriterSessionClient(client_wrapper=self._client_wrapper)
+        return self._writer_session
 
     @property
     def snapshots(self):
@@ -92,8 +112,10 @@ class AsyncMaintenanceClient:
         self._raw_client = AsyncRawMaintenanceClient(client_wrapper=client_wrapper)
         self._client_wrapper = client_wrapper
         self._diagnostics: typing.Optional[AsyncDiagnosticsClient] = None
+        self._due: typing.Optional[AsyncDueClient] = None
         self._grep_index: typing.Optional[AsyncGrepIndexClient] = None
         self._jobs: typing.Optional[AsyncJobsClient] = None
+        self._writer_session: typing.Optional[AsyncWriterSessionClient] = None
         self._snapshots: typing.Optional[AsyncSnapshotsClient] = None
         self._store: typing.Optional[AsyncStoreClient] = None
         self._pools: typing.Optional[AsyncPoolsClient] = None
@@ -118,6 +140,14 @@ class AsyncMaintenanceClient:
         return self._diagnostics
 
     @property
+    def due(self):
+        if self._due is None:
+            from .due.client import AsyncDueClient  # noqa: E402
+
+            self._due = AsyncDueClient(client_wrapper=self._client_wrapper)
+        return self._due
+
+    @property
     def grep_index(self):
         if self._grep_index is None:
             from .grep_index.client import AsyncGrepIndexClient  # noqa: E402
@@ -132,6 +162,14 @@ class AsyncMaintenanceClient:
 
             self._jobs = AsyncJobsClient(client_wrapper=self._client_wrapper)
         return self._jobs
+
+    @property
+    def writer_session(self):
+        if self._writer_session is None:
+            from .writer_session.client import AsyncWriterSessionClient  # noqa: E402
+
+            self._writer_session = AsyncWriterSessionClient(client_wrapper=self._client_wrapper)
+        return self._writer_session
 
     @property
     def snapshots(self):

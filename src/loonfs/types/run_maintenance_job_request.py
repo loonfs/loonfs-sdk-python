@@ -8,6 +8,7 @@ import pydantic
 import typing_extensions
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from .commit_seq import CommitSeq
+from .install_build import InstallBuild
 
 
 class RunMaintenanceJobRequest_Gc(UniversalBaseModel):
@@ -16,6 +17,24 @@ class RunMaintenanceJobRequest_Gc(UniversalBaseModel):
     """
 
     kind: typing.Literal["gc"] = "gc"
+
+    if IS_PYDANTIC_V2:
+        model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
+    else:
+
+        class Config:
+            frozen = True
+            smart_union = True
+            extra = pydantic.Extra.allow
+
+
+class RunMaintenanceJobRequest_Install(UniversalBaseModel):
+    """
+    One maintenance job for one namespace.
+    """
+
+    kind: typing.Literal["install"] = "install"
+    build: InstallBuild
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
@@ -53,6 +72,7 @@ class RunMaintenanceJobRequest_Retention(UniversalBaseModel):
     kind: typing.Literal["retention"] = "retention"
     cutoff_at_ms: typing.Optional[int] = None
     to_seq: typing.Optional[CommitSeq] = None
+    window: typing.Optional[bool] = None
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
@@ -85,6 +105,7 @@ class RunMaintenanceJobRequest_RetentionWindow(UniversalBaseModel):
 RunMaintenanceJobRequest = typing_extensions.Annotated[
     typing.Union[
         RunMaintenanceJobRequest_Gc,
+        RunMaintenanceJobRequest_Install,
         RunMaintenanceJobRequest_Metadata,
         RunMaintenanceJobRequest_Retention,
         RunMaintenanceJobRequest_RetentionWindow,

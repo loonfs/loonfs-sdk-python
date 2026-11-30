@@ -18,12 +18,6 @@ class PoolDeletedObjectCounts(UniversalBaseModel):
     and they were older than the grace window.
     """
 
-    temporary_objects: int = pydantic.Field()
-    """
-    The temporary objects that the collection deleted because they were older than the grace
-    window.
-    """
-
     upload_sessions: int = pydantic.Field()
     """
     The upload sessions whose records the collection deleted after their grace windows passed.

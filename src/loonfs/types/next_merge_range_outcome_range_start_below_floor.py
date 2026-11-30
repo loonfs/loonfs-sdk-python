@@ -24,8 +24,8 @@ class NextMergeRangeOutcomeRangeStartBelowFloor(UniversalBaseModel):
 
     merge: typing.Optional[Merge] = pydantic.Field(default=None)
     """
-    The fork's newest merge into the namespace, as for `open`. It's absent before the
-    fork's first merge.
+    The fork's newest range in the namespace's merge index, as for `open`. It's absent
+    before the fork's first merge.
     """
 
     namespace_id: NamespaceId = pydantic.Field()
