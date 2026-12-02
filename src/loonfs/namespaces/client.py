@@ -12,7 +12,7 @@ from ..types.delete_namespace_response import DeleteNamespaceResponse
 from ..types.list_namespaces_response import ListNamespacesResponse
 from ..types.namespace_id import NamespaceId
 from ..types.namespace_metadata import NamespaceMetadata
-from ..types.next_merge_range_response import NextMergeRangeResponse
+from ..types.next_merge_range import NextMergeRange
 from ..types.replay_fork_response import ReplayForkResponse
 from ..types.snapshot_id import SnapshotId
 from .raw_client import AsyncRawNamespacesClient, RawNamespacesClient
@@ -271,64 +271,6 @@ class NamespacesClient:
         )
         return _response.data
 
-    def next_merge_range(
-        self,
-        namespace_id: NamespaceId,
-        *,
-        source_namespace_id: NamespaceId,
-        consistency: typing.Optional[Consistency] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> NextMergeRangeResponse:
-        """
-        Returns where the fork's next merge into the namespace starts, without planning the merge: the fork's newest merge into the namespace, the fork sequence that the next merge starts after, the fork point, and the fork's head. When the namespace is a rebase's new fork for the fork, the range continues the new fork's replay commits. When a retention floor would refuse the merge with `below_retention_floor`, the response's `outcome` says which floor instead of failing.
-
-        Parameters
-        ----------
-        namespace_id : NamespaceId
-            The namespace that the fork merges into.
-
-        source_namespace_id : NamespaceId
-            The fork whose next merge into the namespace the query reads. It has to be a fork of the
-            namespace, or the fork that a rebase replays into the namespace.
-
-        consistency : typing.Optional[Consistency]
-            How recently the read confirms the heads of the namespace and the fork. `eventual` (the
-            default) reads at the heads that the server confirmed last while those confirmations are
-            younger than the server's `max_staleness_ms`, and `strong` confirms both heads before the
-            read.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        NextMergeRangeResponse
-            The fork's next merge range
-
-        Examples
-        --------
-        from loonfs.server import LoonFS
-
-        client = LoonFS(
-            actor_id="YOUR_ACTOR_ID",
-            principals="YOUR_PRINCIPALS",
-            loonfs_context="YOUR_LOONFS_CONTEXT",
-            token="YOUR_TOKEN",
-            base_url="https://yourhost.com/path/to/api",
-        )
-        client.namespaces.next_merge_range(
-            namespace_id="demo",
-            source_namespace_id="demo",
-        )
-        """
-        _response = self._raw_client.next_merge_range(
-            namespace_id,
-            source_namespace_id=source_namespace_id,
-            consistency=consistency,
-            request_options=request_options,
-        )
-        return _response.data
-
     def merge(
         self,
         namespace_id: NamespaceId,
@@ -336,11 +278,11 @@ class NamespacesClient:
         commit_id: CommitId,
         source_namespace_id: NamespaceId,
         message: typing.Optional[str] = OMIT,
-        through_seq: typing.Optional[CommitSeq] = OMIT,
+        source_through_seq: typing.Optional[CommitSeq] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Commit:
         """
-        Merges a fork's commits into the namespace as one commit. The merge applies the fork's net change since its previous merge, or since the fork point, through `through_seq` or the fork's head. A change that conflicts with the namespace returns `merge_conflict`, and nothing is committed. The commit ID makes retries idempotent. The merge's WAL object counts toward the namespace's fold triggers like any commit.
+        Merges a fork's commits into the namespace as one commit. The merge applies the fork's net change since its previous merge, or since the fork point, through `source_through_seq` or the fork's head. A change that conflicts with the namespace returns `merge_conflict`, and nothing is committed. The commit ID makes retries idempotent. The merge's WAL object counts toward the namespace's fold triggers like any commit.
 
         Parameters
         ----------
@@ -357,7 +299,7 @@ class NamespacesClient:
         message : typing.Optional[str]
             An annotation from the caller. The message is part of the merge's identity.
 
-        through_seq : typing.Optional[CommitSeq]
+        source_through_seq : typing.Optional[CommitSeq]
             The fork sequence that the merge applies the fork's commits through. Without it, the merge
             applies them through the fork's head.
 
@@ -391,7 +333,65 @@ class NamespacesClient:
             commit_id=commit_id,
             source_namespace_id=source_namespace_id,
             message=message,
-            through_seq=through_seq,
+            source_through_seq=source_through_seq,
+            request_options=request_options,
+        )
+        return _response.data
+
+    def next_merge_range(
+        self,
+        namespace_id: NamespaceId,
+        *,
+        source_namespace_id: NamespaceId,
+        consistency: typing.Optional[Consistency] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> NextMergeRange:
+        """
+        Returns where the fork's next merge into the namespace starts, without planning the merge: the fork's newest merge into the namespace, the fork sequence that the next merge starts after, the fork point, and the fork's head. When the namespace is a rebase's new fork for the fork, the range continues the new fork's replay commits. When a retention floor would refuse the merge with `below_retention_floor`, the response's `outcome` says which floor instead of failing.
+
+        Parameters
+        ----------
+        namespace_id : NamespaceId
+            The namespace that the fork merges into.
+
+        source_namespace_id : NamespaceId
+            The fork whose next merge into the namespace the query reads. It has to be a fork of the
+            namespace, or the fork that a rebase replays into the namespace.
+
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the heads of the namespace and the fork. `eventual` (the
+            default) reads at the heads that the server confirmed last while those confirmations are
+            younger than the server's `max_staleness_ms`, and `strong` confirms both heads before the
+            read.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        NextMergeRange
+            The fork's next merge range
+
+        Examples
+        --------
+        from loonfs.server import LoonFS
+
+        client = LoonFS(
+            actor_id="YOUR_ACTOR_ID",
+            principals="YOUR_PRINCIPALS",
+            loonfs_context="YOUR_LOONFS_CONTEXT",
+            token="YOUR_TOKEN",
+            base_url="https://yourhost.com/path/to/api",
+        )
+        client.namespaces.next_merge_range(
+            namespace_id="demo",
+            source_namespace_id="demo",
+        )
+        """
+        _response = self._raw_client.next_merge_range(
+            namespace_id,
+            source_namespace_id=source_namespace_id,
+            consistency=consistency,
             request_options=request_options,
         )
         return _response.data
@@ -459,7 +459,7 @@ class NamespacesClient:
         commit_id: CommitId,
         source_namespace_id: NamespaceId,
         message: typing.Optional[str] = OMIT,
-        through_seq: typing.Optional[CommitSeq] = OMIT,
+        source_through_seq: typing.Optional[CommitSeq] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> ReplayForkResponse:
         """
@@ -480,7 +480,7 @@ class NamespacesClient:
         message : typing.Optional[str]
             An annotation from the caller. The message is part of the replay commit's identity.
 
-        through_seq : typing.Optional[CommitSeq]
+        source_through_seq : typing.Optional[CommitSeq]
             The fork sequence that the replay commit replays the fork's commits through. Without it,
             the replay commit replays them through the fork's head.
 
@@ -514,7 +514,7 @@ class NamespacesClient:
             commit_id=commit_id,
             source_namespace_id=source_namespace_id,
             message=message,
-            through_seq=through_seq,
+            source_through_seq=source_through_seq,
             request_options=request_options,
         )
         return _response.data
@@ -812,72 +812,6 @@ class AsyncNamespacesClient:
         )
         return _response.data
 
-    async def next_merge_range(
-        self,
-        namespace_id: NamespaceId,
-        *,
-        source_namespace_id: NamespaceId,
-        consistency: typing.Optional[Consistency] = None,
-        request_options: typing.Optional[RequestOptions] = None,
-    ) -> NextMergeRangeResponse:
-        """
-        Returns where the fork's next merge into the namespace starts, without planning the merge: the fork's newest merge into the namespace, the fork sequence that the next merge starts after, the fork point, and the fork's head. When the namespace is a rebase's new fork for the fork, the range continues the new fork's replay commits. When a retention floor would refuse the merge with `below_retention_floor`, the response's `outcome` says which floor instead of failing.
-
-        Parameters
-        ----------
-        namespace_id : NamespaceId
-            The namespace that the fork merges into.
-
-        source_namespace_id : NamespaceId
-            The fork whose next merge into the namespace the query reads. It has to be a fork of the
-            namespace, or the fork that a rebase replays into the namespace.
-
-        consistency : typing.Optional[Consistency]
-            How recently the read confirms the heads of the namespace and the fork. `eventual` (the
-            default) reads at the heads that the server confirmed last while those confirmations are
-            younger than the server's `max_staleness_ms`, and `strong` confirms both heads before the
-            read.
-
-        request_options : typing.Optional[RequestOptions]
-            Request-specific configuration.
-
-        Returns
-        -------
-        NextMergeRangeResponse
-            The fork's next merge range
-
-        Examples
-        --------
-        import asyncio
-
-        from loonfs.server import AsyncLoonFS
-
-        client = AsyncLoonFS(
-            actor_id="YOUR_ACTOR_ID",
-            principals="YOUR_PRINCIPALS",
-            loonfs_context="YOUR_LOONFS_CONTEXT",
-            token="YOUR_TOKEN",
-            base_url="https://yourhost.com/path/to/api",
-        )
-
-
-        async def main() -> None:
-            await client.namespaces.next_merge_range(
-                namespace_id="demo",
-                source_namespace_id="demo",
-            )
-
-
-        asyncio.run(main())
-        """
-        _response = await self._raw_client.next_merge_range(
-            namespace_id,
-            source_namespace_id=source_namespace_id,
-            consistency=consistency,
-            request_options=request_options,
-        )
-        return _response.data
-
     async def merge(
         self,
         namespace_id: NamespaceId,
@@ -885,11 +819,11 @@ class AsyncNamespacesClient:
         commit_id: CommitId,
         source_namespace_id: NamespaceId,
         message: typing.Optional[str] = OMIT,
-        through_seq: typing.Optional[CommitSeq] = OMIT,
+        source_through_seq: typing.Optional[CommitSeq] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Commit:
         """
-        Merges a fork's commits into the namespace as one commit. The merge applies the fork's net change since its previous merge, or since the fork point, through `through_seq` or the fork's head. A change that conflicts with the namespace returns `merge_conflict`, and nothing is committed. The commit ID makes retries idempotent. The merge's WAL object counts toward the namespace's fold triggers like any commit.
+        Merges a fork's commits into the namespace as one commit. The merge applies the fork's net change since its previous merge, or since the fork point, through `source_through_seq` or the fork's head. A change that conflicts with the namespace returns `merge_conflict`, and nothing is committed. The commit ID makes retries idempotent. The merge's WAL object counts toward the namespace's fold triggers like any commit.
 
         Parameters
         ----------
@@ -906,7 +840,7 @@ class AsyncNamespacesClient:
         message : typing.Optional[str]
             An annotation from the caller. The message is part of the merge's identity.
 
-        through_seq : typing.Optional[CommitSeq]
+        source_through_seq : typing.Optional[CommitSeq]
             The fork sequence that the merge applies the fork's commits through. Without it, the merge
             applies them through the fork's head.
 
@@ -948,7 +882,73 @@ class AsyncNamespacesClient:
             commit_id=commit_id,
             source_namespace_id=source_namespace_id,
             message=message,
-            through_seq=through_seq,
+            source_through_seq=source_through_seq,
+            request_options=request_options,
+        )
+        return _response.data
+
+    async def next_merge_range(
+        self,
+        namespace_id: NamespaceId,
+        *,
+        source_namespace_id: NamespaceId,
+        consistency: typing.Optional[Consistency] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> NextMergeRange:
+        """
+        Returns where the fork's next merge into the namespace starts, without planning the merge: the fork's newest merge into the namespace, the fork sequence that the next merge starts after, the fork point, and the fork's head. When the namespace is a rebase's new fork for the fork, the range continues the new fork's replay commits. When a retention floor would refuse the merge with `below_retention_floor`, the response's `outcome` says which floor instead of failing.
+
+        Parameters
+        ----------
+        namespace_id : NamespaceId
+            The namespace that the fork merges into.
+
+        source_namespace_id : NamespaceId
+            The fork whose next merge into the namespace the query reads. It has to be a fork of the
+            namespace, or the fork that a rebase replays into the namespace.
+
+        consistency : typing.Optional[Consistency]
+            How recently the read confirms the heads of the namespace and the fork. `eventual` (the
+            default) reads at the heads that the server confirmed last while those confirmations are
+            younger than the server's `max_staleness_ms`, and `strong` confirms both heads before the
+            read.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        NextMergeRange
+            The fork's next merge range
+
+        Examples
+        --------
+        import asyncio
+
+        from loonfs.server import AsyncLoonFS
+
+        client = AsyncLoonFS(
+            actor_id="YOUR_ACTOR_ID",
+            principals="YOUR_PRINCIPALS",
+            loonfs_context="YOUR_LOONFS_CONTEXT",
+            token="YOUR_TOKEN",
+            base_url="https://yourhost.com/path/to/api",
+        )
+
+
+        async def main() -> None:
+            await client.namespaces.next_merge_range(
+                namespace_id="demo",
+                source_namespace_id="demo",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.next_merge_range(
+            namespace_id,
+            source_namespace_id=source_namespace_id,
+            consistency=consistency,
             request_options=request_options,
         )
         return _response.data
@@ -1024,7 +1024,7 @@ class AsyncNamespacesClient:
         commit_id: CommitId,
         source_namespace_id: NamespaceId,
         message: typing.Optional[str] = OMIT,
-        through_seq: typing.Optional[CommitSeq] = OMIT,
+        source_through_seq: typing.Optional[CommitSeq] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> ReplayForkResponse:
         """
@@ -1045,7 +1045,7 @@ class AsyncNamespacesClient:
         message : typing.Optional[str]
             An annotation from the caller. The message is part of the replay commit's identity.
 
-        through_seq : typing.Optional[CommitSeq]
+        source_through_seq : typing.Optional[CommitSeq]
             The fork sequence that the replay commit replays the fork's commits through. Without it,
             the replay commit replays them through the fork's head.
 
@@ -1087,7 +1087,7 @@ class AsyncNamespacesClient:
             commit_id=commit_id,
             source_namespace_id=source_namespace_id,
             message=message,
-            through_seq=through_seq,
+            source_through_seq=source_through_seq,
             request_options=request_options,
         )
         return _response.data

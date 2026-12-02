@@ -6,15 +6,16 @@ import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 
 
-class InstallRefusalOutputWithoutTimestamp(UniversalBaseModel):
+class MetadataMaintenanceOutcomeDueAt(UniversalBaseModel):
     """
-    An output's HEAD returned no modification time, so nothing shows that a collection can't
-    have deleted the output.
+    The only work left is a fold of the WAL tail, which becomes due when the tail's oldest
+    commit reaches the fold age at `due_at_ms`.
     """
 
-    object_key: str = pydantic.Field()
+    due_at_ms: int = pydantic.Field()
     """
-    The output's object key.
+    A Unix time in milliseconds on the server's clock, which is the oldest commit's
+    `committed_at_ms` plus the fold age.
     """
 
     if IS_PYDANTIC_V2:

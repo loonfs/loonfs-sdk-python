@@ -30,7 +30,7 @@ class InstallRefusal_InputsGone(UniversalBaseModel):
             extra = pydantic.Extra.allow
 
 
-class InstallRefusal_InvalidCandidate(UniversalBaseModel):
+class InstallRefusal_InvalidManifest(UniversalBaseModel):
     """
     Why an install of a build result published nothing.
 
@@ -38,8 +38,28 @@ class InstallRefusal_InvalidCandidate(UniversalBaseModel):
     listed here.
     """
 
-    kind: typing.Literal["invalid_candidate"] = "invalid_candidate"
+    kind: typing.Literal["invalid_manifest"] = "invalid_manifest"
     message: str
+
+    if IS_PYDANTIC_V2:
+        model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
+    else:
+
+        class Config:
+            frozen = True
+            smart_union = True
+            extra = pydantic.Extra.allow
+
+
+class InstallRefusal_OlderRunBelowBase(UniversalBaseModel):
+    """
+    Why an install of a build result published nothing.
+
+    A refusal isn't a failure of the writer, and a newer server can return a reason that isn't
+    listed here.
+    """
+
+    kind: typing.Literal["older_run_below_base"] = "older_run_below_base"
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
@@ -81,6 +101,27 @@ class InstallRefusal_OutputMissing(UniversalBaseModel):
     """
 
     kind: typing.Literal["output_missing"] = "output_missing"
+    object_key: str
+
+    if IS_PYDANTIC_V2:
+        model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
+    else:
+
+        class Config:
+            frozen = True
+            smart_union = True
+            extra = pydantic.Extra.allow
+
+
+class InstallRefusal_OutputNoProviderTimestamp(UniversalBaseModel):
+    """
+    Why an install of a build result published nothing.
+
+    A refusal isn't a failure of the writer, and a newer server can return a reason that isn't
+    listed here.
+    """
+
+    kind: typing.Literal["output_no_provider_timestamp"] = "output_no_provider_timestamp"
     object_key: str
 
     if IS_PYDANTIC_V2:
@@ -136,27 +177,6 @@ class InstallRefusal_OutputTooOld(UniversalBaseModel):
             extra = pydantic.Extra.allow
 
 
-class InstallRefusal_OutputWithoutTimestamp(UniversalBaseModel):
-    """
-    Why an install of a build result published nothing.
-
-    A refusal isn't a failure of the writer, and a newer server can return a reason that isn't
-    listed here.
-    """
-
-    kind: typing.Literal["output_without_timestamp"] = "output_without_timestamp"
-    object_key: str
-
-    if IS_PYDANTIC_V2:
-        model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
-    else:
-
-        class Config:
-            frozen = True
-            smart_union = True
-            extra = pydantic.Extra.allow
-
-
 class InstallRefusal_PlannedAheadOfBasis(UniversalBaseModel):
     """
     Why an install of a build result published nothing.
@@ -182,12 +202,13 @@ class InstallRefusal_PlannedAheadOfBasis(UniversalBaseModel):
 InstallRefusal = typing_extensions.Annotated[
     typing.Union[
         InstallRefusal_InputsGone,
-        InstallRefusal_InvalidCandidate,
+        InstallRefusal_InvalidManifest,
+        InstallRefusal_OlderRunBelowBase,
         InstallRefusal_OutputChecksumMismatch,
         InstallRefusal_OutputMissing,
+        InstallRefusal_OutputNoProviderTimestamp,
         InstallRefusal_OutputOfAnotherNamespace,
         InstallRefusal_OutputTooOld,
-        InstallRefusal_OutputWithoutTimestamp,
         InstallRefusal_PlannedAheadOfBasis,
     ],
     pydantic.Field(discriminator="kind"),

@@ -7,30 +7,30 @@ from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from .namespace_id import NamespaceId
 
 
-class ReleaseWriterSessionOutcomeReleased(UniversalBaseModel):
+class CloseWriterSessionOutcomeClosed(UniversalBaseModel):
     """
     The server had an open writer session for the namespace and closed it.
     """
 
     drained_commits: int = pydantic.Field()
     """
-    The number of commits that the session had admitted and that the release waited for.
+    The number of commits that the session had admitted and that the close waited for.
     """
 
     namespace_id: NamespaceId = pydantic.Field()
     """
-    The namespace whose writer session the request released.
+    The namespace whose writer session the request closed.
     """
 
     tail_folded: bool = pydantic.Field()
     """
-    Whether the release left the namespace's WAL tail folded, so the next writer replays
-    no commit of this server. `false` when the release's fold failed, and when the
-    session had no position or lost its writer epoch, so the release didn't fold. A
-    session has no position when it hasn't published since it opened, or when it dropped
-    its position after a put whose outcome is unknown or a failed load. The move is safe
+    Whether the close left the namespace's WAL tail folded, so the next writer replays
+    no commit of this server. `false` when the close's fold failed, and when the
+    session had no position or a put with an unknown outcome had ended it, so the
+    close didn't fold. A session has no position when it dropped its position after
+    a failed load. The move is safe
     either way, because the next writer's claim fences this server, and that writer
-    replays the tail that the release left.
+    replays the tail that the close left.
     """
 
     if IS_PYDANTIC_V2:

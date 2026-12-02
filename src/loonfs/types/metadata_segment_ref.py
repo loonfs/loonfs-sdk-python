@@ -13,7 +13,7 @@ from .namespace_id import NamespaceId
 
 class MetadataSegmentRef(UniversalBaseModel):
     """
-    Reference to one immutable metadata segment in a namespace manifest.
+    A reference to one metadata segment in a namespace manifest.
 
     See [control and manifest payloads](https://github.com/loonfs/loonfs/blob/main/docs/specs/format.md#a4-control-and-manifest-payloads).
     """
@@ -27,64 +27,67 @@ class MetadataSegmentRef(UniversalBaseModel):
 
     encoding: int = pydantic.Field()
     """
-    Version of the segment's block layout.
+    The version of the segment's block layout.
     """
 
     extent_filter_block: typing.Optional[BlockHandle] = pydantic.Field(default=None)
     """
-    Where the segment's extent filter lives and how to verify it. Present
-    exactly when `family` is `content_layouts`.
+    Where the segment's extent filter is and how to verify it. It's
+    present exactly when `family` is `content_layouts`.
     """
 
     family: MetadataRowFamily = pydantic.Field()
     """
-    Row schema and lookup ordering encoded in this segment.
+    The family of the segment's rows, which sets their schema and their
+    order.
     """
 
     filter_block: BlockHandle = pydantic.Field()
     """
-    Where the segment's bloom filter block lives and how to verify it.
+    Where the segment's Bloom filter block is and how to verify it.
     """
 
     filter_inline: typing.Optional[str] = pydantic.Field(default=None)
     """
-    The filter block's stored bytes inlined as hex, present when the
-    filter is small (small delta runs). Point lookups consult it to skip
-    the segment without any object fetch; `filter_block` still names and
-    verifies the same bytes, so the inline copy must decode byte-for-byte
-    identical (same length and CRC32C) or the manifest is corrupt.
+    The filter block's stored bytes as hex. It's present when the filter
+    is small, as in a small delta run, so that a point lookup can skip the
+    segment without a request. `filter_block` describes the same bytes,
+    and a manifest whose inline copy doesn't have that length and CRC32C
+    is corrupt.
     """
 
     index_block: BlockHandle = pydantic.Field()
     """
-    Location and verification data for the segment index block.
-    
-    Segments have no footer, so readers begin with this handle.
+    Where the segment's index block is and how to verify it. A segment has
+    no footer, so a reader starts from this handle.
     """
 
     max_row_key: str = pydantic.Field()
     """
-    Inclusive greatest durable row key; range planning skips disjoint segments.
+    The greatest row key in the segment. A read skips a segment whose
+    keys are all outside the range that it reads.
     """
 
     min_row_key: str = pydantic.Field()
     """
-    Inclusive least durable row key; the segment is corrupt if decoded rows disagree.
+    The least row key in the segment. A segment whose decoded rows
+    disagree with this key is corrupt.
     """
 
     owner_namespace_id: NamespaceId = pydantic.Field()
     """
-    Namespace that stores the segment. This may be a fork source.
+    The namespace that stores the segment, which can be the namespace
+    that a fork was taken from.
     """
 
     row_count: int = pydantic.Field()
     """
-    Number of row payloads in the segment, used for validation and planning.
+    The number of rows in the segment.
     """
 
     segment_id: MetadataSegmentId = pydantic.Field()
     """
-    Immutable segment id used in the durable object key.
+    The segment's ID, which is part of the segment's object key.
     """
 
     if IS_PYDANTIC_V2:

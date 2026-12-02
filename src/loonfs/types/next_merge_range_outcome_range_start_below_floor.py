@@ -38,11 +38,6 @@ class NextMergeRangeOutcomeRangeStartBelowFloor(UniversalBaseModel):
     The fork sequence that the next merge would start after, as for `open`.
     """
 
-    retention_floor_seq: CommitSeq = pydantic.Field()
-    """
-    The fork's retention floor, which is above `next_after_seq`.
-    """
-
     source_head_seq: CommitSeq = pydantic.Field()
     """
     The fork's head sequence when the server read it.
@@ -51,6 +46,11 @@ class NextMergeRangeOutcomeRangeStartBelowFloor(UniversalBaseModel):
     source_namespace_id: NamespaceId = pydantic.Field()
     """
     The fork whose next merge range was queried.
+    """
+
+    source_retention_floor_seq: CommitSeq = pydantic.Field()
+    """
+    The fork's retention floor, which is above `next_after_seq`.
     """
 
     if IS_PYDANTIC_V2:

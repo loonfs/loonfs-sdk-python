@@ -7,8 +7,8 @@ import typing
 import pydantic
 import typing_extensions
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
-from .commit_seq import CommitSeq
 from .install_build import InstallBuild
+from .retention_target import RetentionTarget
 
 
 class RunMaintenanceJobRequest_Gc(UniversalBaseModel):
@@ -70,9 +70,7 @@ class RunMaintenanceJobRequest_Retention(UniversalBaseModel):
     """
 
     kind: typing.Literal["retention"] = "retention"
-    cutoff_at_ms: typing.Optional[int] = None
-    to_seq: typing.Optional[CommitSeq] = None
-    window: typing.Optional[bool] = None
+    target: typing.Optional[RetentionTarget] = None
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

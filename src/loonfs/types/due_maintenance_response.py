@@ -15,7 +15,7 @@ class DueMaintenanceResponse(UniversalBaseModel):
     API.
     """
 
-    compaction: bool = pydantic.Field()
+    compaction_due: bool = pydantic.Field()
     """
     Whether a metadata compaction unit is due on the current manifest. A unit becomes due only
     when a publication changes the manifest's runs, such as a fold's, so this item has no time.
@@ -26,7 +26,7 @@ class DueMaintenanceResponse(UniversalBaseModel):
     When a fold of the WAL tail is due.
     """
 
-    index: typing.Optional[bool] = pydantic.Field(default=None)
+    grep_index_due: typing.Optional[bool] = pydantic.Field(default=None)
     """
     Whether the namespace's grep index has work to build: a backfill, a reorganization, or a
     build of commits that the index doesn't cover yet. It's present on a server whose

@@ -14,15 +14,45 @@ from .manifest_ref import ManifestRef
 from .metadata_family_group import MetadataFamilyGroup
 from .metadata_segment_ref import MetadataSegmentRef
 from .run_no import RunNo
+from .run_tier import RunTier
+
+
+class InstallBuild_Compaction(UniversalBaseModel):
+    """
+    A build result, which a builder makes outside the namespace's writer and an `install` job
+    installs.
+
+    The result records the manifest that the build planned from, its inputs and its outputs. A
+    compaction unit's result also records the tier that the build planned its output for. A
+    result records no time, floor or run number.
+    """
+
+    kind: typing.Literal["compaction"] = "compaction"
+    group: MetadataFamilyGroup
+    input_runs: typing.List[RunNo]
+    input_segments: typing.List[MetadataSegmentRef]
+    output_segments: typing.List[MetadataSegmentRef]
+    planned_from: ManifestRef
+    planned_tier: RunTier
+
+    if IS_PYDANTIC_V2:
+        model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
+    else:
+
+        class Config:
+            frozen = True
+            smart_union = True
+            extra = pydantic.Extra.allow
 
 
 class InstallBuild_Extension(UniversalBaseModel):
     """
-    A build result, as `Namespace::build_compaction_unit` and `GrepWorker::build` in the embedded
-    runtime return it.
+    A build result, which a builder makes outside the namespace's writer and an `install` job
+    installs.
 
-    The result records the manifest that the build planned from, its inputs and its outputs, and
-    no time, floor, placement or run number.
+    The result records the manifest that the build planned from, its inputs and its outputs. A
+    compaction unit's result also records the tier that the build planned its output for. A
+    result records no time, floor or run number.
     """
 
     kind: typing.Literal["extension"] = "extension"
@@ -43,32 +73,6 @@ class InstallBuild_Extension(UniversalBaseModel):
             extra = pydantic.Extra.allow
 
 
-class InstallBuild_MetadataCompaction(UniversalBaseModel):
-    """
-    A build result, as `Namespace::build_compaction_unit` and `GrepWorker::build` in the embedded
-    runtime return it.
-
-    The result records the manifest that the build planned from, its inputs and its outputs, and
-    no time, floor, placement or run number.
-    """
-
-    kind: typing.Literal["metadata_compaction"] = "metadata_compaction"
-    group: MetadataFamilyGroup
-    input_runs: typing.List[RunNo]
-    input_segments: typing.List[MetadataSegmentRef]
-    output_segments: typing.List[MetadataSegmentRef]
-    planned_from: ManifestRef
-
-    if IS_PYDANTIC_V2:
-        model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
-    else:
-
-        class Config:
-            frozen = True
-            smart_union = True
-            extra = pydantic.Extra.allow
-
-
 InstallBuild = typing_extensions.Annotated[
-    typing.Union[InstallBuild_Extension, InstallBuild_MetadataCompaction], pydantic.Field(discriminator="kind")
+    typing.Union[InstallBuild_Compaction, InstallBuild_Extension], pydantic.Field(discriminator="kind")
 ]

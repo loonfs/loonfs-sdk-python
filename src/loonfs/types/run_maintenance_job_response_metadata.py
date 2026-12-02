@@ -24,15 +24,6 @@ class RunMaintenanceJobResponseMetadata(UniversalBaseModel):
     The namespace that this job maintained.
     """
 
-    next_due_at_ms: typing.Optional[int] = pydantic.Field(default=None)
-    """
-    The time at which the WAL tail's oldest commit reaches the fold age, in Unix milliseconds
-    on the server's clock (the commit's `committed_at_ms` plus the fold age), when the outcome
-    is `due` only because the tail waits for that age. It's absent when the outcome is
-    `caught_up`, because nothing becomes due without a new commit, and when other work is due
-    now.
-    """
-
     outcome: MetadataMaintenanceOutcome = pydantic.Field()
     """
     Whether work is still due when the job returns.

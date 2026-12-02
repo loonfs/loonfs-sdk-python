@@ -7,15 +7,17 @@ from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from .namespace_id import NamespaceId
 
 
-class ReleaseWriterSessionOutcomeNotWriter(UniversalBaseModel):
+class CloseWriterSessionOutcomeNotOpen(UniversalBaseModel):
     """
     The server had no open writer session for the namespace, or another writer fenced the
-    session during the release. A release that finds no open session changes nothing.
+    session before the close or during it. A close that finds no session changes
+    nothing, and a close that finds a fenced session drops it, so the server's next write
+    opens a new session, which claims the namespace.
     """
 
     namespace_id: NamespaceId = pydantic.Field()
     """
-    The namespace whose writer session the request released.
+    The namespace whose writer session the request closed.
     """
 
     if IS_PYDANTIC_V2:
