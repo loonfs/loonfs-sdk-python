@@ -14,22 +14,24 @@ class BlockHandle(UniversalBaseModel):
 
     crc32c: int = pydantic.Field()
     """
-    CRC32C over the exact `stored_bytes` bytes at `offset`.
+    The CRC32C of the `stored_bytes` bytes at `offset`.
     """
 
     decoded_bytes: int = pydantic.Field()
     """
-    Expected byte length after optional section decompression.
+    The section's length in bytes after decompression. For a section
+    that isn't compressed, it equals `stored_bytes`.
     """
 
     offset: int = pydantic.Field()
     """
-    Zero-based byte offset of the section within its immutable segment object.
+    The byte offset of the section in its segment object, from zero.
     """
 
     stored_bytes: int = pydantic.Field()
     """
-    Number of bytes to range-read and checksum before decoding.
+    The number of bytes that the section has in the object. A reader
+    reads and checksums this many bytes before it decodes them.
     """
 
     if IS_PYDANTIC_V2:

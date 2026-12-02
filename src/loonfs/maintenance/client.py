@@ -26,8 +26,8 @@ class MaintenanceClient:
         self._due: typing.Optional[DueClient] = None
         self._grep_index: typing.Optional[GrepIndexClient] = None
         self._jobs: typing.Optional[JobsClient] = None
-        self._writer_session: typing.Optional[WriterSessionClient] = None
         self._snapshots: typing.Optional[SnapshotsClient] = None
+        self._writer_session: typing.Optional[WriterSessionClient] = None
         self._store: typing.Optional[StoreClient] = None
         self._pools: typing.Optional[PoolsClient] = None
 
@@ -75,20 +75,20 @@ class MaintenanceClient:
         return self._jobs
 
     @property
-    def writer_session(self):
-        if self._writer_session is None:
-            from .writer_session.client import WriterSessionClient  # noqa: E402
-
-            self._writer_session = WriterSessionClient(client_wrapper=self._client_wrapper)
-        return self._writer_session
-
-    @property
     def snapshots(self):
         if self._snapshots is None:
             from .snapshots.client import SnapshotsClient  # noqa: E402
 
             self._snapshots = SnapshotsClient(client_wrapper=self._client_wrapper)
         return self._snapshots
+
+    @property
+    def writer_session(self):
+        if self._writer_session is None:
+            from .writer_session.client import WriterSessionClient  # noqa: E402
+
+            self._writer_session = WriterSessionClient(client_wrapper=self._client_wrapper)
+        return self._writer_session
 
     @property
     def store(self):
@@ -115,8 +115,8 @@ class AsyncMaintenanceClient:
         self._due: typing.Optional[AsyncDueClient] = None
         self._grep_index: typing.Optional[AsyncGrepIndexClient] = None
         self._jobs: typing.Optional[AsyncJobsClient] = None
-        self._writer_session: typing.Optional[AsyncWriterSessionClient] = None
         self._snapshots: typing.Optional[AsyncSnapshotsClient] = None
+        self._writer_session: typing.Optional[AsyncWriterSessionClient] = None
         self._store: typing.Optional[AsyncStoreClient] = None
         self._pools: typing.Optional[AsyncPoolsClient] = None
 
@@ -164,20 +164,20 @@ class AsyncMaintenanceClient:
         return self._jobs
 
     @property
-    def writer_session(self):
-        if self._writer_session is None:
-            from .writer_session.client import AsyncWriterSessionClient  # noqa: E402
-
-            self._writer_session = AsyncWriterSessionClient(client_wrapper=self._client_wrapper)
-        return self._writer_session
-
-    @property
     def snapshots(self):
         if self._snapshots is None:
             from .snapshots.client import AsyncSnapshotsClient  # noqa: E402
 
             self._snapshots = AsyncSnapshotsClient(client_wrapper=self._client_wrapper)
         return self._snapshots
+
+    @property
+    def writer_session(self):
+        if self._writer_session is None:
+            from .writer_session.client import AsyncWriterSessionClient  # noqa: E402
+
+            self._writer_session = AsyncWriterSessionClient(client_wrapper=self._client_wrapper)
+        return self._writer_session
 
     @property
     def store(self):

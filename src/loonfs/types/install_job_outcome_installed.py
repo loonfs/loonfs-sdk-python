@@ -15,7 +15,7 @@ class InstallJobOutcomeInstalled(UniversalBaseModel):
     compaction_due: bool = pydantic.Field()
     """
     Whether a metadata compaction unit is due on that manifest, as the due report's
-    `compaction` reports it. A builder of compaction units builds again while it's
+    `compaction_due` reports it. A builder of compaction units builds again while it's
     `true`.
     """
 

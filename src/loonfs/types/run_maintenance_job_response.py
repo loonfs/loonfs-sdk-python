@@ -74,7 +74,6 @@ class RunMaintenanceJobResponse_Metadata(UniversalBaseModel):
     kind: typing.Literal["metadata"] = "metadata"
     compaction_units: int
     namespace_id: NamespaceId
-    next_due_at_ms: typing.Optional[int] = None
     outcome: MetadataMaintenanceOutcome
     skipped: typing.Optional[typing.List[MetadataSkippedWork]] = None
 

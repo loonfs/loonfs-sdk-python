@@ -12,10 +12,11 @@ from .payload_checksum import PayloadChecksum
 
 class ManifestRef(UniversalBaseModel):
     """
-    One reference to a namespace manifest.
+    A reference to one namespace manifest.
 
-    Durable objects embed this shape under `manifest`. It identifies the
-    manifest and provides the checksum required to verify it.
+    A durable object that refers to a manifest includes this value as its
+    `manifest` member. The value identifies the manifest and includes the
+    checksum that a reader verifies the manifest against.
 
     See [control and manifest payloads](https://github.com/loonfs/loonfs/blob/main/docs/specs/format.md#a4-control-and-manifest-payloads).
     """
@@ -27,17 +28,18 @@ class ManifestRef(UniversalBaseModel):
 
     manifest_no: ManifestNo = pydantic.Field()
     """
-    Monotonic logical position of the referenced manifest.
+    The number of the referenced manifest.
     """
 
     owner_namespace_id: NamespaceId = pydantic.Field()
     """
-    Namespace under whose prefix the manifest and its segments live.
+    The namespace whose prefix stores the manifest and its segments.
     """
 
     payload_checksum: PayloadChecksum = pydantic.Field()
     """
-    Must equal `payload_checksum` in the referenced manifest envelope.
+    The checksum of the referenced manifest's payload, which equals
+    `payload_checksum` in that manifest's envelope.
     """
 
     if IS_PYDANTIC_V2:

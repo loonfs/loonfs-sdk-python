@@ -12,12 +12,12 @@ from .snapshot_id import SnapshotId
 
 class NamespaceForkBasis(UniversalBaseModel):
     """
-    The source namespace and sequence that a forked namespace started from.
+    The parent namespace and sequence that a forked namespace started from.
     """
 
     fork_point_seq: CommitSeq = pydantic.Field()
     """
-    The source namespace's sequence that the fork captured.
+    The parent namespace's sequence that the fork captured.
     """
 
     fork_point_snapshot_id: SnapshotId = pydantic.Field()
@@ -27,15 +27,15 @@ class NamespaceForkBasis(UniversalBaseModel):
     ID as `snapshot_id`.
     """
 
+    parent_namespace_id: NamespaceId = pydantic.Field()
+    """
+    The namespace that the fork was taken from.
+    """
+
     rebased_from: typing.Optional[NamespaceRebasedFrom] = pydantic.Field(default=None)
     """
     The fork whose unmerged commits a rebase replays into this namespace. Only a namespace that
     a rebase created has this field.
-    """
-
-    source_namespace_id: NamespaceId = pydantic.Field()
-    """
-    The namespace that the fork was taken from.
     """
 
     if IS_PYDANTIC_V2:

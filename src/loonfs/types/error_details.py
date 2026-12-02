@@ -227,6 +227,11 @@ class ErrorDetails(UniversalBaseModel):
     its own retention floor.
     """
 
+    source_retention_floor_seq: typing.Optional[CommitSeq] = pydantic.Field(default=None)
+    """
+    The fork's own retention floor, when a merge's range starts below it.
+    """
+
     split_at_seq: typing.Optional[CommitSeq] = pydantic.Field(default=None)
     """
     The split hint of a merge that exceeded a bound: a fork sequence such that a merge of the

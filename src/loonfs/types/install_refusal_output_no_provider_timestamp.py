@@ -6,15 +6,15 @@ import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 
 
-class InstallRefusalInvalidCandidate(UniversalBaseModel):
+class InstallRefusalOutputNoProviderTimestamp(UniversalBaseModel):
     """
-    The replacement manifest fails the validation that a reader applies when it decodes a
-    manifest.
+    An output's HEAD returned no modification time, so nothing shows that a collection can't
+    have deleted the output.
     """
 
-    message: str = pydantic.Field()
+    object_key: str = pydantic.Field()
     """
-    The reader's error.
+    The output's object key.
     """
 
     if IS_PYDANTIC_V2:

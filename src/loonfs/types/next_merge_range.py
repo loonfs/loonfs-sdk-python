@@ -12,7 +12,7 @@ from .merge import Merge
 from .namespace_id import NamespaceId
 
 
-class NextMergeRangeResponse_Covered(UniversalBaseModel):
+class NextMergeRange_Covered(UniversalBaseModel):
     """
     Where a fork's next merge into a namespace starts.
     """
@@ -35,7 +35,7 @@ class NextMergeRangeResponse_Covered(UniversalBaseModel):
             extra = pydantic.Extra.allow
 
 
-class NextMergeRangeResponse_ForkPointBelowFloor(UniversalBaseModel):
+class NextMergeRange_ForkPointBelowFloor(UniversalBaseModel):
     """
     Where a fork's next merge into a namespace starts.
     """
@@ -57,7 +57,7 @@ class NextMergeRangeResponse_ForkPointBelowFloor(UniversalBaseModel):
             extra = pydantic.Extra.allow
 
 
-class NextMergeRangeResponse_Open(UniversalBaseModel):
+class NextMergeRange_Open(UniversalBaseModel):
     """
     Where a fork's next merge into a namespace starts.
     """
@@ -80,7 +80,7 @@ class NextMergeRangeResponse_Open(UniversalBaseModel):
             extra = pydantic.Extra.allow
 
 
-class NextMergeRangeResponse_RangeStartBelowFloor(UniversalBaseModel):
+class NextMergeRange_RangeStartBelowFloor(UniversalBaseModel):
     """
     Where a fork's next merge into a namespace starts.
     """
@@ -90,9 +90,9 @@ class NextMergeRangeResponse_RangeStartBelowFloor(UniversalBaseModel):
     merge: typing.Optional[Merge] = None
     namespace_id: NamespaceId
     next_after_seq: CommitSeq
-    retention_floor_seq: CommitSeq
     source_head_seq: CommitSeq
     source_namespace_id: NamespaceId
+    source_retention_floor_seq: CommitSeq
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
@@ -104,12 +104,12 @@ class NextMergeRangeResponse_RangeStartBelowFloor(UniversalBaseModel):
             extra = pydantic.Extra.allow
 
 
-NextMergeRangeResponse = typing_extensions.Annotated[
+NextMergeRange = typing_extensions.Annotated[
     typing.Union[
-        NextMergeRangeResponse_Covered,
-        NextMergeRangeResponse_ForkPointBelowFloor,
-        NextMergeRangeResponse_Open,
-        NextMergeRangeResponse_RangeStartBelowFloor,
+        NextMergeRange_Covered,
+        NextMergeRange_ForkPointBelowFloor,
+        NextMergeRange_Open,
+        NextMergeRange_RangeStartBelowFloor,
     ],
     pydantic.Field(discriminator="outcome"),
 ]

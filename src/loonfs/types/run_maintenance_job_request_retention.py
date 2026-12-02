@@ -4,7 +4,7 @@ import typing
 
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
-from .commit_seq import CommitSeq
+from .retention_target import RetentionTarget
 
 
 class RunMaintenanceJobRequestRetention(UniversalBaseModel):
@@ -15,27 +15,9 @@ class RunMaintenanceJobRequestRetention(UniversalBaseModel):
     The floor doesn't pass a commit that's less than 24 hours old.
     """
 
-    cutoff_at_ms: typing.Optional[int] = pydantic.Field(default=None)
+    target: typing.Optional[RetentionTarget] = pydantic.Field(default=None)
     """
-    A Unix time in milliseconds. The floor advances to the last commit made at or before this
-    time. LoonFS reads commits upward from the floor, and the first commit made after this time
-    ends the advance. This field can't be combined with `to_seq` or `window`.
-    """
-
-    to_seq: typing.Optional[CommitSeq] = pydantic.Field(default=None)
-    """
-    The sequence to advance the floor to. If the folded manifest head is lower, the floor
-    advances to the head instead. This field can't be combined with `cutoff_at_ms` or
-    `window`.
-    """
-
-    window: typing.Optional[bool] = pydantic.Field(default=None)
-    """
-    Whether the floor advances under the namespace's own retention window, to the last commit
-    made at or before the server's current time minus the window, as `cutoff_at_ms` would for
-    that time. The job reads the window from the manifest that it plans from, and a namespace
-    without a window keeps its floor. This field can't be combined with `to_seq` or
-    `cutoff_at_ms`.
+    Where the floor advances to. Without it, the floor advances to the folded manifest head.
     """
 
     if IS_PYDANTIC_V2:

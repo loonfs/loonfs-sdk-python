@@ -10,30 +10,12 @@ from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from .namespace_id import NamespaceId
 
 
-class ReleaseWriterSessionResponse_NotWriter(UniversalBaseModel):
+class CloseWriterSessionResponse_Closed(UniversalBaseModel):
     """
-    The result of releasing the server's writer session of a namespace.
-    """
-
-    outcome: typing.Literal["not_writer"] = "not_writer"
-    namespace_id: NamespaceId
-
-    if IS_PYDANTIC_V2:
-        model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
-    else:
-
-        class Config:
-            frozen = True
-            smart_union = True
-            extra = pydantic.Extra.allow
-
-
-class ReleaseWriterSessionResponse_Released(UniversalBaseModel):
-    """
-    The result of releasing the server's writer session of a namespace.
+    The result of closing the server's writer session of a namespace.
     """
 
-    outcome: typing.Literal["released"] = "released"
+    outcome: typing.Literal["closed"] = "closed"
     drained_commits: int
     namespace_id: NamespaceId
     tail_folded: bool
@@ -48,7 +30,25 @@ class ReleaseWriterSessionResponse_Released(UniversalBaseModel):
             extra = pydantic.Extra.allow
 
 
-ReleaseWriterSessionResponse = typing_extensions.Annotated[
-    typing.Union[ReleaseWriterSessionResponse_NotWriter, ReleaseWriterSessionResponse_Released],
+class CloseWriterSessionResponse_NotOpen(UniversalBaseModel):
+    """
+    The result of closing the server's writer session of a namespace.
+    """
+
+    outcome: typing.Literal["not_open"] = "not_open"
+    namespace_id: NamespaceId
+
+    if IS_PYDANTIC_V2:
+        model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
+    else:
+
+        class Config:
+            frozen = True
+            smart_union = True
+            extra = pydantic.Extra.allow
+
+
+CloseWriterSessionResponse = typing_extensions.Annotated[
+    typing.Union[CloseWriterSessionResponse_Closed, CloseWriterSessionResponse_NotOpen],
     pydantic.Field(discriminator="outcome"),
 ]

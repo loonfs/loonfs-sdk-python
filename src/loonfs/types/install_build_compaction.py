@@ -8,9 +8,10 @@ from .manifest_ref import ManifestRef
 from .metadata_family_group import MetadataFamilyGroup
 from .metadata_segment_ref import MetadataSegmentRef
 from .run_no import RunNo
+from .run_tier import RunTier
 
 
-class InstallBuildMetadataCompaction(UniversalBaseModel):
+class InstallBuildCompaction(UniversalBaseModel):
     """
     A metadata compaction unit's result.
     """
@@ -42,6 +43,13 @@ class InstallBuildMetadataCompaction(UniversalBaseModel):
     """
     The reference of the manifest that the build planned from, whose `head_seq` a base
     output is placed at.
+    """
+
+    planned_tier: RunTier = pydantic.Field()
+    """
+    The tier that the build planned its output for. It's `base` when the build's window
+    included the group's oldest run in the manifest that the build planned from, so the
+    build dropped the rows that a base may drop, and `delta` otherwise.
     """
 
     if IS_PYDANTIC_V2:
