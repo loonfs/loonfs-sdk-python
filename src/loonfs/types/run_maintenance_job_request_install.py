@@ -4,17 +4,19 @@ import typing
 
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
-from .install_build import InstallBuild
+from .build_id import BuildId
 
 
 class RunMaintenanceJobRequestInstall(UniversalBaseModel):
     """
-    A job that installs a build result that another process built.
+    A job that installs a build result that another process built and wrote to the
+    namespace's store.
     """
 
-    build: InstallBuild = pydantic.Field()
+    build_id: BuildId = pydantic.Field()
     """
-    The build result to install.
+    The ID of the build result to install, which the builder wrote to the namespace's
+    store.
     """
 
     if IS_PYDANTIC_V2:

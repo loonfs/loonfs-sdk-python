@@ -45,10 +45,11 @@ class RawNamespacesClient:
         *,
         limit: typing.Optional[int] = None,
         cursor: typing.Optional[str] = None,
+        include_deleted: typing.Optional[bool] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[ListNamespacesResponse]:
         """
-        Lists the store's namespaces in object-key order (namespace ID order, except that an ID sorts after the longer IDs that extend it with `-` or `.`), and returns for each one the object that `GET /v0/namespaces/{namespace_id}` returns. The list leaves out deleted namespaces and namespaces whose creation hasn't finished, so a page can have fewer namespaces than `limit`, even none, and still include `next_cursor`. Without `limit`, a page lists up to 100 namespaces.
+        Lists the store's namespaces in object-key order (namespace ID order, except that an ID sorts after the longer IDs that extend it with `-` or `.`), and returns for each one the object that `GET /v0/namespaces/{namespace_id}` returns. The list leaves out deleted namespaces unless `include_deleted` is `true`. A deleted namespace has `deleted_at_ms`, and every other request to a deleted namespace returns `namespace_deleted`. The list leaves out namespaces whose creation hasn't finished, so a page can have fewer namespaces than `limit`, even none, and still include `next_cursor`. Without `limit`, a page lists up to 100 namespaces.
 
         Parameters
         ----------
@@ -57,6 +58,9 @@ class RawNamespacesClient:
 
         cursor : typing.Optional[str]
             The opaque cursor that the previous page returned.
+
+        include_deleted : typing.Optional[bool]
+            Whether the page lists deleted namespaces too. The default is `false`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -72,6 +76,7 @@ class RawNamespacesClient:
             params={
                 "limit": limit,
                 "cursor": cursor,
+                "include_deleted": include_deleted,
             },
             request_options=request_options,
         )
@@ -1274,10 +1279,11 @@ class AsyncRawNamespacesClient:
         *,
         limit: typing.Optional[int] = None,
         cursor: typing.Optional[str] = None,
+        include_deleted: typing.Optional[bool] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[ListNamespacesResponse]:
         """
-        Lists the store's namespaces in object-key order (namespace ID order, except that an ID sorts after the longer IDs that extend it with `-` or `.`), and returns for each one the object that `GET /v0/namespaces/{namespace_id}` returns. The list leaves out deleted namespaces and namespaces whose creation hasn't finished, so a page can have fewer namespaces than `limit`, even none, and still include `next_cursor`. Without `limit`, a page lists up to 100 namespaces.
+        Lists the store's namespaces in object-key order (namespace ID order, except that an ID sorts after the longer IDs that extend it with `-` or `.`), and returns for each one the object that `GET /v0/namespaces/{namespace_id}` returns. The list leaves out deleted namespaces unless `include_deleted` is `true`. A deleted namespace has `deleted_at_ms`, and every other request to a deleted namespace returns `namespace_deleted`. The list leaves out namespaces whose creation hasn't finished, so a page can have fewer namespaces than `limit`, even none, and still include `next_cursor`. Without `limit`, a page lists up to 100 namespaces.
 
         Parameters
         ----------
@@ -1286,6 +1292,9 @@ class AsyncRawNamespacesClient:
 
         cursor : typing.Optional[str]
             The opaque cursor that the previous page returned.
+
+        include_deleted : typing.Optional[bool]
+            Whether the page lists deleted namespaces too. The default is `false`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1301,6 +1310,7 @@ class AsyncRawNamespacesClient:
             params={
                 "limit": limit,
                 "cursor": cursor,
+                "include_deleted": include_deleted,
             },
             request_options=request_options,
         )

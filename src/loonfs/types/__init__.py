@@ -17,7 +17,7 @@ if typing.TYPE_CHECKING:
     from .attributes import Attributes
     from .attributes_revision_no import AttributesRevisionNo
     from .binding_version import BindingVersion
-    from .block_handle import BlockHandle
+    from .build_id import BuildId
     from .capability_document import CapabilityDocument
     from .checksum import Checksum
     from .checksum_algorithm import ChecksumAlgorithm
@@ -102,18 +102,6 @@ if typing.TYPE_CHECKING:
     from .error_cause import ErrorCause
     from .error_details import ErrorDetails
     from .error_response import ErrorResponse
-    from .extension_change_no import ExtensionChangeNo
-    from .extension_name import ExtensionName
-    from .extension_run_change import ExtensionRunChange, ExtensionRunChange_Kept, ExtensionRunChange_Listed
-    from .extension_run_change_kept import ExtensionRunChangeKept
-    from .extension_run_change_listed import ExtensionRunChangeListed
-    from .extension_segment_change import (
-        ExtensionSegmentChange,
-        ExtensionSegmentChange_Added,
-        ExtensionSegmentChange_Kept,
-    )
-    from .extension_segment_change_added import ExtensionSegmentChangeAdded
-    from .extension_segment_change_kept import ExtensionSegmentChangeKept
     from .file_revision import FileRevision
     from .filesystem_event import (
         FilesystemEvent,
@@ -188,12 +176,8 @@ if typing.TYPE_CHECKING:
     from .grep_index_status_disabled import GrepIndexStatusDisabled
     from .grep_match import GrepMatch
     from .grep_response import GrepResponse
-    from .index_segment_id import IndexSegmentId
     from .inode_id import InodeId
     from .inode_kind import InodeKind
-    from .install_build import InstallBuild, InstallBuild_Compaction, InstallBuild_Extension
-    from .install_build_compaction import InstallBuildCompaction
-    from .install_build_extension import InstallBuildExtension
     from .install_job_outcome import InstallJobOutcome, InstallJobOutcome_Installed, InstallJobOutcome_Refused
     from .install_job_outcome_installed import InstallJobOutcomeInstalled
     from .install_job_outcome_refused import InstallJobOutcomeRefused
@@ -228,7 +212,6 @@ if typing.TYPE_CHECKING:
     from .list_snapshots_response import ListSnapshotsResponse
     from .list_trash_response import ListTrashResponse
     from .manifest_no import ManifestNo
-    from .manifest_ref import ManifestRef
     from .merge import Merge
     from .merge_bound import MergeBound
     from .merge_conflict import (
@@ -251,7 +234,6 @@ if typing.TYPE_CHECKING:
     from .merge_conflict_subtree import MergeConflictSubtree
     from .merge_conflict_version import MergeConflictVersion
     from .merge_conflict_visibility import MergeConflictVisibility
-    from .metadata_family_group import MetadataFamilyGroup
     from .metadata_maintenance_outcome import (
         MetadataMaintenanceOutcome,
         MetadataMaintenanceOutcome_CaughtUp,
@@ -261,11 +243,9 @@ if typing.TYPE_CHECKING:
     from .metadata_maintenance_outcome_caught_up import MetadataMaintenanceOutcomeCaughtUp
     from .metadata_maintenance_outcome_due import MetadataMaintenanceOutcomeDue
     from .metadata_maintenance_outcome_due_at import MetadataMaintenanceOutcomeDueAt
-    from .metadata_row_family import MetadataRowFamily
-    from .metadata_segment_id import MetadataSegmentId
-    from .metadata_segment_ref import MetadataSegmentRef
     from .metadata_skipped_work import MetadataSkippedWork
     from .name_key import NameKey
+    from .namespace_activity import NamespaceActivity
     from .namespace_diagnostics import NamespaceDiagnostics
     from .namespace_fork_basis import NamespaceForkBasis
     from .namespace_id import NamespaceId
@@ -287,7 +267,6 @@ if typing.TYPE_CHECKING:
     from .path_entry import PathEntry, PathEntry_Directory, PathEntry_File, PathEntry_Unknown
     from .path_entry_directory import PathEntryDirectory
     from .path_entry_file import PathEntryFile
-    from .payload_checksum import PayloadChecksum
     from .pool_deleted_object_counts import PoolDeletedObjectCounts
     from .pool_id import PoolId
     from .pool_retained_candidates import PoolRetainedCandidates
@@ -345,12 +324,10 @@ if typing.TYPE_CHECKING:
     from .run_maintenance_job_response_metadata import RunMaintenanceJobResponseMetadata
     from .run_maintenance_job_response_retention import RunMaintenanceJobResponseRetention
     from .run_maintenance_job_response_retention_window import RunMaintenanceJobResponseRetentionWindow
-    from .run_no import RunNo
     from .run_pool_maintenance_job_request import RunPoolMaintenanceJobRequest, RunPoolMaintenanceJobRequest_Gc
     from .run_pool_maintenance_job_request_gc import RunPoolMaintenanceJobRequestGc
     from .run_pool_maintenance_job_response import RunPoolMaintenanceJobResponse, RunPoolMaintenanceJobResponse_Gc
     from .run_pool_maintenance_job_response_gc import RunPoolMaintenanceJobResponseGc
-    from .run_tier import RunTier
     from .service_unavailable_error_body import ServiceUnavailableErrorBody
     from .sign_upload_parts_response import SignUploadPartsResponse
     from .signed_upload_part import SignedUploadPart
@@ -392,7 +369,7 @@ _dynamic_imports: typing.Dict[str, str] = {
     "Attributes": ".attributes",
     "AttributesRevisionNo": ".attributes_revision_no",
     "BindingVersion": ".binding_version",
-    "BlockHandle": ".block_handle",
+    "BuildId": ".build_id",
     "CapabilityDocument": ".capability_document",
     "Checksum": ".checksum",
     "ChecksumAlgorithm": ".checksum_algorithm",
@@ -467,18 +444,6 @@ _dynamic_imports: typing.Dict[str, str] = {
     "ErrorCause": ".error_cause",
     "ErrorDetails": ".error_details",
     "ErrorResponse": ".error_response",
-    "ExtensionChangeNo": ".extension_change_no",
-    "ExtensionName": ".extension_name",
-    "ExtensionRunChange": ".extension_run_change",
-    "ExtensionRunChangeKept": ".extension_run_change_kept",
-    "ExtensionRunChangeListed": ".extension_run_change_listed",
-    "ExtensionRunChange_Kept": ".extension_run_change",
-    "ExtensionRunChange_Listed": ".extension_run_change",
-    "ExtensionSegmentChange": ".extension_segment_change",
-    "ExtensionSegmentChangeAdded": ".extension_segment_change_added",
-    "ExtensionSegmentChangeKept": ".extension_segment_change_kept",
-    "ExtensionSegmentChange_Added": ".extension_segment_change",
-    "ExtensionSegmentChange_Kept": ".extension_segment_change",
     "FileRevision": ".file_revision",
     "FilesystemEvent": ".filesystem_event",
     "FilesystemEventAccessChanged": ".filesystem_event_access_changed",
@@ -555,14 +520,8 @@ _dynamic_imports: typing.Dict[str, str] = {
     "GrepIndex_Disabled": ".grep_index",
     "GrepMatch": ".grep_match",
     "GrepResponse": ".grep_response",
-    "IndexSegmentId": ".index_segment_id",
     "InodeId": ".inode_id",
     "InodeKind": ".inode_kind",
-    "InstallBuild": ".install_build",
-    "InstallBuildCompaction": ".install_build_compaction",
-    "InstallBuildExtension": ".install_build_extension",
-    "InstallBuild_Compaction": ".install_build",
-    "InstallBuild_Extension": ".install_build",
     "InstallJobOutcome": ".install_job_outcome",
     "InstallJobOutcomeInstalled": ".install_job_outcome_installed",
     "InstallJobOutcomeRefused": ".install_job_outcome_refused",
@@ -597,7 +556,6 @@ _dynamic_imports: typing.Dict[str, str] = {
     "ListSnapshotsResponse": ".list_snapshots_response",
     "ListTrashResponse": ".list_trash_response",
     "ManifestNo": ".manifest_no",
-    "ManifestRef": ".manifest_ref",
     "Merge": ".merge",
     "MergeBound": ".merge_bound",
     "MergeConflict": ".merge_conflict",
@@ -618,7 +576,6 @@ _dynamic_imports: typing.Dict[str, str] = {
     "MergeConflict_Name": ".merge_conflict",
     "MergeConflict_Subtree": ".merge_conflict",
     "MergeConflict_Visibility": ".merge_conflict",
-    "MetadataFamilyGroup": ".metadata_family_group",
     "MetadataMaintenanceOutcome": ".metadata_maintenance_outcome",
     "MetadataMaintenanceOutcomeCaughtUp": ".metadata_maintenance_outcome_caught_up",
     "MetadataMaintenanceOutcomeDue": ".metadata_maintenance_outcome_due",
@@ -626,11 +583,9 @@ _dynamic_imports: typing.Dict[str, str] = {
     "MetadataMaintenanceOutcome_CaughtUp": ".metadata_maintenance_outcome",
     "MetadataMaintenanceOutcome_Due": ".metadata_maintenance_outcome",
     "MetadataMaintenanceOutcome_DueAt": ".metadata_maintenance_outcome",
-    "MetadataRowFamily": ".metadata_row_family",
-    "MetadataSegmentId": ".metadata_segment_id",
-    "MetadataSegmentRef": ".metadata_segment_ref",
     "MetadataSkippedWork": ".metadata_skipped_work",
     "NameKey": ".name_key",
+    "NamespaceActivity": ".namespace_activity",
     "NamespaceDiagnostics": ".namespace_diagnostics",
     "NamespaceForkBasis": ".namespace_fork_basis",
     "NamespaceId": ".namespace_id",
@@ -654,7 +609,6 @@ _dynamic_imports: typing.Dict[str, str] = {
     "PathEntry_Directory": ".path_entry",
     "PathEntry_File": ".path_entry",
     "PathEntry_Unknown": ".path_entry",
-    "PayloadChecksum": ".payload_checksum",
     "PoolDeletedObjectCounts": ".pool_deleted_object_counts",
     "PoolId": ".pool_id",
     "PoolRetainedCandidates": ".pool_retained_candidates",
@@ -704,14 +658,12 @@ _dynamic_imports: typing.Dict[str, str] = {
     "RunMaintenanceJobResponse_Metadata": ".run_maintenance_job_response",
     "RunMaintenanceJobResponse_Retention": ".run_maintenance_job_response",
     "RunMaintenanceJobResponse_RetentionWindow": ".run_maintenance_job_response",
-    "RunNo": ".run_no",
     "RunPoolMaintenanceJobRequest": ".run_pool_maintenance_job_request",
     "RunPoolMaintenanceJobRequestGc": ".run_pool_maintenance_job_request_gc",
     "RunPoolMaintenanceJobRequest_Gc": ".run_pool_maintenance_job_request",
     "RunPoolMaintenanceJobResponse": ".run_pool_maintenance_job_response",
     "RunPoolMaintenanceJobResponseGc": ".run_pool_maintenance_job_response_gc",
     "RunPoolMaintenanceJobResponse_Gc": ".run_pool_maintenance_job_response",
-    "RunTier": ".run_tier",
     "ServiceUnavailableErrorBody": ".service_unavailable_error_body",
     "SignUploadPartsResponse": ".sign_upload_parts_response",
     "SignedUploadPart": ".signed_upload_part",
@@ -780,7 +732,7 @@ __all__ = [
     "Attributes",
     "AttributesRevisionNo",
     "BindingVersion",
-    "BlockHandle",
+    "BuildId",
     "CapabilityDocument",
     "Checksum",
     "ChecksumAlgorithm",
@@ -855,18 +807,6 @@ __all__ = [
     "ErrorCause",
     "ErrorDetails",
     "ErrorResponse",
-    "ExtensionChangeNo",
-    "ExtensionName",
-    "ExtensionRunChange",
-    "ExtensionRunChangeKept",
-    "ExtensionRunChangeListed",
-    "ExtensionRunChange_Kept",
-    "ExtensionRunChange_Listed",
-    "ExtensionSegmentChange",
-    "ExtensionSegmentChangeAdded",
-    "ExtensionSegmentChangeKept",
-    "ExtensionSegmentChange_Added",
-    "ExtensionSegmentChange_Kept",
     "FileRevision",
     "FilesystemEvent",
     "FilesystemEventAccessChanged",
@@ -943,14 +883,8 @@ __all__ = [
     "GrepIndex_Disabled",
     "GrepMatch",
     "GrepResponse",
-    "IndexSegmentId",
     "InodeId",
     "InodeKind",
-    "InstallBuild",
-    "InstallBuildCompaction",
-    "InstallBuildExtension",
-    "InstallBuild_Compaction",
-    "InstallBuild_Extension",
     "InstallJobOutcome",
     "InstallJobOutcomeInstalled",
     "InstallJobOutcomeRefused",
@@ -985,7 +919,6 @@ __all__ = [
     "ListSnapshotsResponse",
     "ListTrashResponse",
     "ManifestNo",
-    "ManifestRef",
     "Merge",
     "MergeBound",
     "MergeConflict",
@@ -1006,7 +939,6 @@ __all__ = [
     "MergeConflict_Name",
     "MergeConflict_Subtree",
     "MergeConflict_Visibility",
-    "MetadataFamilyGroup",
     "MetadataMaintenanceOutcome",
     "MetadataMaintenanceOutcomeCaughtUp",
     "MetadataMaintenanceOutcomeDue",
@@ -1014,11 +946,9 @@ __all__ = [
     "MetadataMaintenanceOutcome_CaughtUp",
     "MetadataMaintenanceOutcome_Due",
     "MetadataMaintenanceOutcome_DueAt",
-    "MetadataRowFamily",
-    "MetadataSegmentId",
-    "MetadataSegmentRef",
     "MetadataSkippedWork",
     "NameKey",
+    "NamespaceActivity",
     "NamespaceDiagnostics",
     "NamespaceForkBasis",
     "NamespaceId",
@@ -1042,7 +972,6 @@ __all__ = [
     "PathEntry_Directory",
     "PathEntry_File",
     "PathEntry_Unknown",
-    "PayloadChecksum",
     "PoolDeletedObjectCounts",
     "PoolId",
     "PoolRetainedCandidates",
@@ -1092,14 +1021,12 @@ __all__ = [
     "RunMaintenanceJobResponse_Metadata",
     "RunMaintenanceJobResponse_Retention",
     "RunMaintenanceJobResponse_RetentionWindow",
-    "RunNo",
     "RunPoolMaintenanceJobRequest",
     "RunPoolMaintenanceJobRequestGc",
     "RunPoolMaintenanceJobRequest_Gc",
     "RunPoolMaintenanceJobResponse",
     "RunPoolMaintenanceJobResponseGc",
     "RunPoolMaintenanceJobResponse_Gc",
-    "RunTier",
     "ServiceUnavailableErrorBody",
     "SignUploadPartsResponse",
     "SignedUploadPart",
