@@ -158,8 +158,36 @@ def _retry_timeout_from_retries(retries: int) -> float:
     return _add_symmetric_jitter(backoff)
 
 
+def _has_error_envelope(response: httpx.Response) -> bool:
+    # LoonFS returns an error as a JSON object with a code and a message.
+    try:
+        body = response.json()
+    except ValueError:
+        return False
+    return isinstance(body, dict) and isinstance(body.get("code"), str) and isinstance(body.get("message"), str)
+
+
+def _has_resent_status(response: httpx.Response) -> bool:
+    return response.status_code in [408, 429, 500, 502, 503, 504]
+
+
+def _retry_rule_reads_the_body(response: httpx.Response) -> bool:
+    # The rule for a LoonFS error and the rule for another server's error
+    # differ when one of Retry-After and a resent status is present without
+    # the other.
+    has_retry_after = "retry-after" in response.headers
+    return response.status_code >= 400 and has_retry_after != _has_resent_status(response)
+
+
 def _should_retry(response: httpx.Response) -> bool:
-    return "retry-after" in response.headers
+    # An error response with the LoonFS error envelope is from LoonFS, and
+    # it asks for a resend with Retry-After. Any other error response, such
+    # as one from a proxy or a load balancer, is resent by its status.
+    if response.status_code < 400:
+        return False
+    if _retry_rule_reads_the_body(response) and _has_error_envelope(response):
+        return "retry-after" in response.headers
+    return _has_resent_status(response)
 
 
 _SENSITIVE_HEADERS = frozenset(
@@ -335,7 +363,7 @@ class HttpClient:
         base_timeout: typing.Callable[[], typing.Optional[float]],
         base_headers: typing.Callable[[], typing.Dict[str, str]],
         base_url: typing.Optional[typing.Callable[[], str]] = None,
-        base_max_retries: int = 2,
+        base_max_retries: int = 5,
         logging_config: typing.Optional[typing.Union[LogConfig, Logger]] = None,
     ):
         self.base_url = base_url
@@ -609,18 +637,42 @@ class HttpClient:
                 headers=_redact_headers(_request_headers),
             )
 
-        with self.httpx_client.stream(
-            method=method,
-            url=_request_url,
-            headers=_request_headers,
-            params=_encoded_params if _encoded_params else None,
-            json=json_body,
-            data=data_body,
-            content=content,
-            files=request_files,
-            timeout=timeout,
-        ) as stream:
-            yield stream
+        max_retries: int = (
+            request_options.get("max_retries", self.base_max_retries)
+            if request_options is not None
+            else self.base_max_retries
+        )
+        # The SDK resends a streamed request before the caller has the
+        # response, and never after.
+        caller_has_response = False
+        while True:
+            try:
+                with self.httpx_client.stream(
+                    method=method,
+                    url=_request_url,
+                    headers=_request_headers,
+                    params=_encoded_params if _encoded_params else None,
+                    json=json_body,
+                    data=data_body,
+                    content=content,
+                    files=request_files,
+                    timeout=timeout,
+                ) as stream:
+                    if retries < max_retries and _retry_rule_reads_the_body(stream):
+                        stream.read()
+                    if retries >= max_retries or not _should_retry(response=stream):
+                        caller_has_response = True
+                        yield stream
+                        return
+                    delay = _retry_timeout(response=stream, retries=retries)
+            except (httpx.ConnectError, httpx.RemoteProtocolError):
+                # An error from the caller's own read of the response
+                # arrives here too, and it is final.
+                if caller_has_response or retries >= max_retries:
+                    raise
+                delay = _retry_timeout_from_retries(retries=retries)
+            time.sleep(delay)
+            retries += 1
 
 
 class AsyncHttpClient:
@@ -631,7 +683,7 @@ class AsyncHttpClient:
         base_timeout: typing.Callable[[], typing.Optional[float]],
         base_headers: typing.Callable[[], typing.Dict[str, str]],
         base_url: typing.Optional[typing.Callable[[], str]] = None,
-        base_max_retries: int = 2,
+        base_max_retries: int = 5,
         async_base_headers: typing.Optional[typing.Callable[[], typing.Awaitable[typing.Dict[str, str]]]] = None,
         logging_config: typing.Optional[typing.Union[LogConfig, Logger]] = None,
     ):
@@ -918,15 +970,39 @@ class AsyncHttpClient:
                 headers=_redact_headers(_request_headers),
             )
 
-        async with self.httpx_client.stream(
-            method=method,
-            url=_request_url,
-            headers=_request_headers,
-            params=_encoded_params if _encoded_params else None,
-            json=json_body,
-            data=data_body,
-            content=content,
-            files=request_files,
-            timeout=timeout,
-        ) as stream:
-            yield stream
+        max_retries: int = (
+            request_options.get("max_retries", self.base_max_retries)
+            if request_options is not None
+            else self.base_max_retries
+        )
+        # The SDK resends a streamed request before the caller has the
+        # response, and never after.
+        caller_has_response = False
+        while True:
+            try:
+                async with self.httpx_client.stream(
+                    method=method,
+                    url=_request_url,
+                    headers=_request_headers,
+                    params=_encoded_params if _encoded_params else None,
+                    json=json_body,
+                    data=data_body,
+                    content=content,
+                    files=request_files,
+                    timeout=timeout,
+                ) as stream:
+                    if retries < max_retries and _retry_rule_reads_the_body(stream):
+                        await stream.aread()
+                    if retries >= max_retries or not _should_retry(response=stream):
+                        caller_has_response = True
+                        yield stream
+                        return
+                    delay = _retry_timeout(response=stream, retries=retries)
+            except (httpx.ConnectError, httpx.RemoteProtocolError):
+                # An error from the caller's own read of the response
+                # arrives here too, and it is final.
+                if caller_has_response or retries >= max_retries:
+                    raise
+                delay = _retry_timeout_from_retries(retries=retries)
+            await asyncio.sleep(delay)
+            retries += 1

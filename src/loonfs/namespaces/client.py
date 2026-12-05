@@ -41,10 +41,11 @@ class NamespacesClient:
         *,
         limit: typing.Optional[int] = None,
         cursor: typing.Optional[str] = None,
+        include_deleted: typing.Optional[bool] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> ListNamespacesResponse:
         """
-        Lists the store's namespaces in object-key order (namespace ID order, except that an ID sorts after the longer IDs that extend it with `-` or `.`), and returns for each one the object that `GET /v0/namespaces/{namespace_id}` returns. The list leaves out deleted namespaces and namespaces whose creation hasn't finished, so a page can have fewer namespaces than `limit`, even none, and still include `next_cursor`. Without `limit`, a page lists up to 100 namespaces.
+        Lists the store's namespaces in object-key order (namespace ID order, except that an ID sorts after the longer IDs that extend it with `-` or `.`), and returns for each one the object that `GET /v0/namespaces/{namespace_id}` returns. The list leaves out deleted namespaces unless `include_deleted` is `true`. A deleted namespace has `deleted_at_ms`, and every other request to a deleted namespace returns `namespace_deleted`. The list leaves out namespaces whose creation hasn't finished, so a page can have fewer namespaces than `limit`, even none, and still include `next_cursor`. Without `limit`, a page lists up to 100 namespaces.
 
         Parameters
         ----------
@@ -53,6 +54,9 @@ class NamespacesClient:
 
         cursor : typing.Optional[str]
             The opaque cursor that the previous page returned.
+
+        include_deleted : typing.Optional[bool]
+            Whether the page lists deleted namespaces too. The default is `false`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -75,7 +79,9 @@ class NamespacesClient:
         )
         client.namespaces.list()
         """
-        _response = self._raw_client.list(limit=limit, cursor=cursor, request_options=request_options)
+        _response = self._raw_client.list(
+            limit=limit, cursor=cursor, include_deleted=include_deleted, request_options=request_options
+        )
         return _response.data
 
     def create(
@@ -540,10 +546,11 @@ class AsyncNamespacesClient:
         *,
         limit: typing.Optional[int] = None,
         cursor: typing.Optional[str] = None,
+        include_deleted: typing.Optional[bool] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> ListNamespacesResponse:
         """
-        Lists the store's namespaces in object-key order (namespace ID order, except that an ID sorts after the longer IDs that extend it with `-` or `.`), and returns for each one the object that `GET /v0/namespaces/{namespace_id}` returns. The list leaves out deleted namespaces and namespaces whose creation hasn't finished, so a page can have fewer namespaces than `limit`, even none, and still include `next_cursor`. Without `limit`, a page lists up to 100 namespaces.
+        Lists the store's namespaces in object-key order (namespace ID order, except that an ID sorts after the longer IDs that extend it with `-` or `.`), and returns for each one the object that `GET /v0/namespaces/{namespace_id}` returns. The list leaves out deleted namespaces unless `include_deleted` is `true`. A deleted namespace has `deleted_at_ms`, and every other request to a deleted namespace returns `namespace_deleted`. The list leaves out namespaces whose creation hasn't finished, so a page can have fewer namespaces than `limit`, even none, and still include `next_cursor`. Without `limit`, a page lists up to 100 namespaces.
 
         Parameters
         ----------
@@ -552,6 +559,9 @@ class AsyncNamespacesClient:
 
         cursor : typing.Optional[str]
             The opaque cursor that the previous page returned.
+
+        include_deleted : typing.Optional[bool]
+            Whether the page lists deleted namespaces too. The default is `false`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -582,7 +592,9 @@ class AsyncNamespacesClient:
 
         asyncio.run(main())
         """
-        _response = await self._raw_client.list(limit=limit, cursor=cursor, request_options=request_options)
+        _response = await self._raw_client.list(
+            limit=limit, cursor=cursor, include_deleted=include_deleted, request_options=request_options
+        )
         return _response.data
 
     async def create(

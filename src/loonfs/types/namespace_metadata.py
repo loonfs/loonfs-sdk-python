@@ -6,6 +6,7 @@ import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from .actor_id import ActorId
 from .commit_seq import CommitSeq
+from .namespace_activity import NamespaceActivity
 from .namespace_fork_basis import NamespaceForkBasis
 from .namespace_id import NamespaceId
 from .pool_id import PoolId
@@ -14,6 +15,13 @@ from .pool_id import PoolId
 class NamespaceMetadata(UniversalBaseModel):
     """
     The current state of one namespace.
+    """
+
+    activity: NamespaceActivity = pydantic.Field()
+    """
+    The activity committed in the namespace: the bytes of the file revisions, the number of
+    file revisions, and the number of mutations. The counters are as of the namespace's last
+    fold, so commits that aren't folded yet aren't counted. A fork's counters start at 0.
     """
 
     created_at_ms: int = pydantic.Field()
@@ -26,6 +34,12 @@ class NamespaceMetadata(UniversalBaseModel):
     The actor that created the namespace, as the application supplied it.
     """
 
+    deleted_at_ms: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    The time the namespace was deleted, in Unix milliseconds. Only a deleted namespace has this
+    field, and only the namespace listing returns a deleted namespace.
+    """
+
     fork_basis: typing.Optional[NamespaceForkBasis] = pydantic.Field(default=None)
     """
     The namespace and sequence this namespace was forked from. Only a forked namespace has this
@@ -35,6 +49,14 @@ class NamespaceMetadata(UniversalBaseModel):
     head_seq: CommitSeq = pydantic.Field()
     """
     The sequence of the namespace's newest visible commit.
+    """
+
+    inode_count: int = pydantic.Field()
+    """
+    The number of files and directories with a stored inode record, including a deleted file
+    or directory whose rows a base compaction hasn't removed yet. The implicit root of a
+    namespace with no inode row counts as 0. The count is as of the namespace's last fold, so
+    commits that aren't folded yet aren't counted.
     """
 
     namespace_id: NamespaceId = pydantic.Field()

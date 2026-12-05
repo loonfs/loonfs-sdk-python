@@ -12,6 +12,12 @@ class DeletedObjectCounts(UniversalBaseModel):
     object family.
     """
 
+    build_results: int = pydantic.Field()
+    """
+    The build results that the collection deleted because they were older than the grace
+    window.
+    """
+
     extension_segments: int = pydantic.Field()
     """
     The unreferenced extension segments, such as the grep index's segments, that the collection

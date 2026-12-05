@@ -563,6 +563,9 @@ class RawUploadsClient:
         HttpResponse[UploadSession]
             Open session with the staged content reference
         """
+        _request_options_with_retries_disabled: typing.Optional[RequestOptions] = (
+            {**request_options, "max_retries": 0} if request_options is not None else {"max_retries": 0}
+        )
         _response = self._client_wrapper.httpx_client.request(
             f"v0/namespaces/{encode_path_param(namespace_id)}/uploads/{encode_path_param(upload_id)}/content",
             method="PUT",
@@ -570,7 +573,7 @@ class RawUploadsClient:
             headers={
                 "content-type": "application/octet-stream",
             },
-            request_options=request_options,
+            request_options=_request_options_with_retries_disabled,
             omit=OMIT,
         )
         try:
@@ -1351,6 +1354,9 @@ class AsyncRawUploadsClient:
         AsyncHttpResponse[UploadSession]
             Open session with the staged content reference
         """
+        _request_options_with_retries_disabled: typing.Optional[RequestOptions] = (
+            {**request_options, "max_retries": 0} if request_options is not None else {"max_retries": 0}
+        )
         _response = await self._client_wrapper.httpx_client.request(
             f"v0/namespaces/{encode_path_param(namespace_id)}/uploads/{encode_path_param(upload_id)}/content",
             method="PUT",
@@ -1358,7 +1364,7 @@ class AsyncRawUploadsClient:
             headers={
                 "content-type": "application/octet-stream",
             },
-            request_options=request_options,
+            request_options=_request_options_with_retries_disabled,
             omit=OMIT,
         )
         try:

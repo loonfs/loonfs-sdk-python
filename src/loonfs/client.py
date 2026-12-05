@@ -42,7 +42,7 @@ class LoonFS:
         The timeout to be used, in seconds, for requests. By default the timeout is 60 seconds, unless a custom httpx client is used, in which case this default is not enforced.
 
     max_retries : typing.Optional[int]
-        The default maximum number of retries for failed requests. Defaults to 2. Per-request `max_retries` in `request_options` takes precedence over this value.
+        The default maximum number of retries for failed requests. Defaults to 5. Per-request `max_retries` in `request_options` takes precedence over this value.
 
     follow_redirects : typing.Optional[bool]
         Whether the default httpx client follows redirects or not, this is irrelevant if a custom httpx client is passed in.
@@ -82,7 +82,7 @@ class LoonFS:
         logging: typing.Optional[typing.Union[LogConfig, Logger]] = None,
     ):
         _defaulted_timeout = timeout if timeout is not None else 60 if httpx_client is None else None
-        _defaulted_max_retries = max_retries if max_retries is not None else 2
+        _defaulted_max_retries = max_retries if max_retries is not None else 5
         self._client_wrapper = SyncClientWrapper(
             base_url=base_url,
             actor_id=actor_id,
@@ -241,7 +241,7 @@ class AsyncLoonFS:
         The timeout to be used, in seconds, for requests. By default the timeout is 60 seconds, unless a custom httpx client is used, in which case this default is not enforced.
 
     max_retries : typing.Optional[int]
-        The default maximum number of retries for failed requests. Defaults to 2. Per-request `max_retries` in `request_options` takes precedence over this value.
+        The default maximum number of retries for failed requests. Defaults to 5. Per-request `max_retries` in `request_options` takes precedence over this value.
 
     follow_redirects : typing.Optional[bool]
         Whether the default httpx client follows redirects or not, this is irrelevant if a custom httpx client is passed in.
@@ -282,7 +282,7 @@ class AsyncLoonFS:
         logging: typing.Optional[typing.Union[LogConfig, Logger]] = None,
     ):
         _defaulted_timeout = timeout if timeout is not None else 60 if httpx_client is None else None
-        _defaulted_max_retries = max_retries if max_retries is not None else 2
+        _defaulted_max_retries = max_retries if max_retries is not None else 5
         self._client_wrapper = AsyncClientWrapper(
             base_url=base_url,
             actor_id=actor_id,
